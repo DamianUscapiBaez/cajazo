@@ -1,0 +1,43 @@
+// GUÍA DE MANTENIMIENTO: Implementación del servicio import export. Revisa sus funciones públicas y sus llamadas antes de cambiar el comportamiento.
+// Cajazo | Importación y exportación de productos.
+import 'package:flutter/material.dart';
+
+import 'package:pos_pro/app/workspace_state.dart';
+import 'package:pos_pro/data/store.dart';
+import 'package:pos_pro/features/products/services/product_import_service.dart';
+import 'package:pos_pro/services/documents/documents.dart';
+import 'package:pos_pro/shared/widgets/app_notice.dart';
+
+mixin ImportExportModule on WorkspaceState {
+  @override
+  Future<void> exportProducts() async => toast(
+    await exportFile(
+      'productos-${date()}',
+      'csv',
+      productsCsv(s.rows('products')),
+    ),
+  );
+
+  /// Lee productos de un archivo y aplica las validaciones de importación.
+  @override
+  Future<void> importProducts() async {
+    final raw = await selectTextFile();
+    if (raw == null || !mounted) return;
+    final service = ProductImportService(s);
+    final result = service.preview(raw);
+    if (result.isEmpty) {
+      toast('No hay filas de productos');
+      return;
+    }
+    if (!await confirm(
+      '¿Importar ${result.length} productos nuevos? Se registrará el stock inicial en Kardex.',
+      action: 'Importar',
+      icon: Icons.file_upload_outlined,
+    ))
+      return;
+    if (await save(() {
+      service.apply(raw);
+    }))
+      toast('Se importaron ${result.length} productos', tone: NoticeTone.success);
+  }
+}

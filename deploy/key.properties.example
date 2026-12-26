@@ -1,0 +1,10 @@
+# Copia este archivo como android/key.properties y completa tus datos.
+# Nunca lo compartas ni lo subas a un repositorio. Guarda una copia del .jks:
+# sin esa misma clave no podrás actualizar la app ya instalada.
+#
+# Crear la clave:
+#   keytool -genkey -v -keystore android/cajazo.jks -keyalg RSA -keysize 2048 -validity 10000 -alias cajazo
+storeFile=cajazo.jks
+storePassword=
+keyAlias=cajazo
+keyPassword=

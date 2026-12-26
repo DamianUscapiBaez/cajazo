@@ -1,0 +1,422 @@
+// GUÍA DE MANTENIMIENTO: Coordina el menú, la pantalla activa y el guardado. content() elige qué pantalla mostrar; go() cambia la página; save() llama a Shop.commit.
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'package:pos_pro/app/app_layout.dart';
+import 'package:pos_pro/app/theme.dart';
+import 'package:pos_pro/app/widgets/mobile_navbar.dart';
+import 'package:pos_pro/data/classification_repository.dart';
+import 'package:pos_pro/features/account/widgets/account.dart';
+import 'package:pos_pro/features/barcodes/screens/barcode_center.dart';
+import 'package:pos_pro/features/brands/screens/brands_screen.dart';
+import 'package:pos_pro/features/cash/screens/register.dart';
+import 'package:pos_pro/features/catalog/screens/catalog_settings.dart';
+import 'package:pos_pro/features/catalog/services/public_catalog.dart';
+import 'package:pos_pro/features/categories/screens/categories_screen.dart';
+import 'package:pos_pro/features/credit/screens/debts.dart';
+import 'package:pos_pro/features/credit/screens/quotes.dart';
+import 'package:pos_pro/features/dashboard/screens/dashboard.dart';
+import 'package:pos_pro/features/directories/screens/directories.dart';
+import 'package:pos_pro/features/inventory/screens/history.dart';
+import 'package:pos_pro/features/photos/services/photo_studio.dart';
+import 'package:pos_pro/features/products/services/import_export.dart';
+import 'package:pos_pro/features/products/services/product_management.dart';
+import 'package:pos_pro/features/products/services/scanner_actions.dart';
+import 'package:pos_pro/features/reports/screens/reports.dart';
+import 'package:pos_pro/features/sales/screens/sales.dart';
+import 'package:pos_pro/features/sales/screens/sales_history.dart';
+import 'package:pos_pro/features/settings/screens/settings.dart';
+import 'package:pos_pro/features/shipping/screens/shipping_labels.dart';
+import 'package:pos_pro/features/units/screens/units_screen.dart';
+import 'package:pos_pro/features/variants/screens/variants_screen.dart';
+import 'package:pos_pro/services/photos/photo_queue.dart';
+import 'package:pos_pro/services/sounds/sounds.dart';
+import 'package:pos_pro/services/sync/cloud_connection.dart';
+import 'package:pos_pro/services/sync/live_events.dart';
+import 'package:pos_pro/services/sync/widgets/realtime.dart';
+import 'package:pos_pro/shared/error_text.dart';
+import 'package:pos_pro/shared/widgets/app_notice.dart';
+import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/forms.dart';
+import 'package:pos_pro/shared/widgets/product_image.dart';
+import 'package:pos_pro/shared/widgets/register_ui.dart';
+
+import 'menu.dart';
+import 'widgets/side_nav.dart';
+import 'workspace_state.dart';
+
+export 'menu.dart' show menu;
+
+class PosShell extends WorkspaceShell {
+  const PosShell(super.shop, super.redraw, {super.key});
+  @override
+  State<WorkspaceShell> createState() => _Home();
+}
+
+class _Home extends WorkspaceState
+    with
+        WidgetsBindingObserver,
+        AccountsModule,
+        BarcodesModule,
+        RegisterModule,
+        CatalogSettingsModule,
+        PublicCatalogModule,
+        DebtsModule,
+        ProToolsModule,
+        DashboardModule,
+        DirectoriesModule,
+        InventoryHistoryModule,
+        StudioModule,
+        ImportExportModule,
+        ProductsModule,
+        ScannerActionsModule,
+        ReportsModule,
+        SalesModule,
+        SalesHistoryModule,
+        SettingsModule,
+        ShippingLabelsModule,
+        RealtimeUIModule,
+        FormsModule {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    photos = PhotoQueue(s);
+    live = LiveEvents(s);
+    unawaited(run(photos.load));
+    live.start();
+  }
+
+  /// Ajusta la prioridad del procesamiento fotográfico según la pantalla activa.
+  void _priority() =>
+      photos.setAllowed(foreground && !busy && !cashRouteActive && page != 1 && page != 8);
+
+  @override
+  void didHaveMemoryPressure() => clearPhotoCache();
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    foreground = state == AppLifecycleState.resumed;
+    _priority();
+    if (foreground) unawaited(live.flush());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    photos.dispose();
+    live.dispose();
+    super.dispose();
+  }
+
+  @override
+  void refresh() => setState(() {});
+
+  // La sesión de venta vive en WorkspaceState, no en una pantalla temporal.
+  bool get _mobile => !AppLayout.desk(context);
+  static const _settingsChildren = [17, 19, 20, 21, 23, 24];
+  bool _fromSettings = false;
+
+  @override
+  void go(int n) {
+    if (busy || !mounted) return;
+    if (n == 2) n = 3;
+    if (n < 0 || n >= menu.length || n == page) return;
+    if (n == 8 && _mobile && !kIsWeb) {
+      if (cashRouteActive) return;
+      if (page != 1) go(1);
+      unawaited(openCashScreen());
+      return;
+    }
+    // Un solo módulo activo; únicamente los hijos de Ajustes conservan su padre.
+    _fromSettings = n != 13 && _settingsChildren.contains(n) &&
+        (page == 13 || _fromSettings);
+    page = n;
+    productLimit = 24;
+    query = '';
+    category = '';
+    sku = '';
+    _priority();
+    refresh();
+  }
+
+  void back() {
+    if (busy) return;
+    go(_fromSettings ? 13 : 1);
+  }
+
+  @override
+  void toast(String msg, {NoticeTone? tone}) {
+    if (mounted) showNotice(context, msg, tone: tone);
+  }
+
+  String _eventForPage(int p) => switch (p) {
+    1 => 'sale.changed',
+    2 || 3 || 6 || 7 || 14 || 20 => 'stock.changed',
+    8 || 15 || 16 => 'cash.changed',
+    17 => 'photo.changed',
+    _ => 'business.changed',
+  };
+
+  @override
+  Future<bool> save(void Function() edit) async {
+    if (busy) return false;
+    busy = true;
+    _priority();
+    refresh();
+    try {
+      await s.commit(edit, event: _eventForPage(cashRouteActive ? 8 : page));
+      unawaited(live.flush());
+      return true;
+    } catch (e) {
+      toast('Sin guardar · ${errorText(e)}');
+      return false;
+    } finally {
+      busy = false;
+      if (mounted) {
+        _priority();
+        refresh();
+      }
+    }
+  }
+
+  @override
+  Future<void> run(Future<void> Function() work) async {
+    try {
+      await work();
+    } catch (e) {
+      toast('No se pudo completar · ${errorText(e)}');
+    }
+  }
+
+  /// Selecciona el módulo que se muestra en la navegación principal.
+  Widget content() => switch (page) {
+    0 => dashboard(),
+    1 => salePage(),
+    2 => products(),
+    3 => products(inventory: true),
+    4 => CategoriesScreen(repo: ClassificationRepository(s, save)),
+    5 => BrandsScreen(repo: ClassificationRepository(s, save)),
+    6 => history(false),
+    7 => history(true),
+    8 => register(),
+    9 => directory('customers'),
+    10 => directory('suppliers'),
+    11 => reports(),
+    12 => catalog(),
+    13 => settings(),
+    14 => products(alert: true),
+    15 => quotesPage(),
+    16 => debtsPage(),
+    17 => studioPage(),
+    18 => shippingLabelsPage(),
+    19 => VariantSettingsScreen(
+      shop: s,
+      onSave: save,
+      onBack: () => _mobile ? back() : go(13),
+    ),
+    20 => UnitsScreen(repo: ClassificationRepository(s, save)),
+    21 => companySettings(),
+    22 => salesHistory(),
+    23 => directory('staff'),
+    24 => paymentSettings(),
+    _ => dashboard(),
+  };
+
+  void more() => showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => SafeArea(
+      child: FractionallySizedBox(
+        heightFactor: .80,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          children: [
+            Text('Menú', style: Theme.of(ctx).textTheme.titleLarge),
+            const SizedBox(height: 12),
+
+            // Caja, Historial e Inventario tienen acceso directo; Kardex vive en Inventario.
+            for (final item in const [
+              (4, 'Categorías', 'Organización de productos'),
+              (5, 'Marcas', 'Administrar marcas de productos'),
+              (15, 'Cotizaciones', 'Presupuestos de venta'),
+              (16, 'Por cobrar', 'Créditos y abonos'),
+              (9, 'Clientes', 'Contactos y cuentas'),
+              (10, 'Proveedores', 'Contactos de abastecimiento'),
+              (12, 'Catálogo', 'Comparte tus productos en PDF'),
+              (18, 'Rótulos', 'Etiquetas de envío'),
+              (0, 'Resumen', 'Indicadores del negocio'),
+              (11, 'Reportes', 'Análisis de ventas'),
+            ])
+              if (item.$1 != 10 || s.suppliersEnabled)
+                ListTile(
+                  leading: ToneIcon(menu[item.$1].$2, tone: menuTone(item.$1)),
+                  title: Text(item.$2),
+                  subtitle: Text(item.$3),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    go(item.$1);
+                  },
+                ),
+          ],
+        ),
+      ),
+    ),
+  );
+  @override
+  Widget build(BuildContext context) {
+    Sounds.enabled = s.data['soundsEnabled'] != false;
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = AppLayout.desk(context);
+    final full = AppLayout.desk(context, 1180);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final count = s.alerts.length;
+    final companyMap = s.data['company'] as Map?;
+    final companyName = '${companyMap?['name'] ?? ''}'.trim();
+
+    // El toldo cruza toda la pantalla, en celular, tablet y web.
+    final bar = Theme.of(context).appBarTheme;
+    final barColor = colors.primaryFixed;
+    final barInk = colors.onPrimaryFixed;
+    final overlay =
+        SystemUiOverlayStyle.dark
+            .copyWith(
+              statusBarColor: Colors.transparent,
+              systemNavigationBarColor: colors.surface,
+              systemNavigationBarIconBrightness: dark
+                  ? Brightness.light
+                  : Brightness.dark,
+            );
+
+    return PopScope(
+      canPop: page == 1 && !busy,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && !busy) back();
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: overlay,
+        child: AbsorbPointer(
+          absorbing: busy,
+          // El menú ocupa todo el alto; la pantalla vive a su derecha.
+          child: Material(
+            color: colors.surface,
+            child: Row(children: [
+              if (wide)
+                SideNav(
+                  page: page,
+                  expanded: full,
+                  showSuppliers: s.suppliersEnabled,
+                  onNavigate: go,
+                ),
+              Expanded(child: MediaQuery.removePadding(
+                context: context,
+                removeLeft: wide,
+                child: Scaffold(
+            appBar: AppBar(
+              leading: page != 1 && (!wide || const [12, 13, 19, 20, 21, 23, 24].contains(page))
+                  ? BackButton(onPressed: back) : null,
+              systemOverlayStyle: overlay,
+              backgroundColor: barColor,
+              foregroundColor: barInk,
+              shape: AwningShape.of(context),
+              scrolledUnderElevation: 0,
+              toolbarHeight: 60,
+              titleSpacing: wide ? 24 : 12,
+              title: Row(
+                children: [
+                  if (!wide && page == 1 && width >= 360) ...[
+                    const CajazoMark(size: 36, onBar: true),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          page == 1 ? 'Punto de venta' : menu[page].$1,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: bar.titleTextStyle?.copyWith(color: barInk),
+                        ),
+                        if (companyName.isNotEmpty &&
+                            MediaQuery.textScalerOf(context).scale(12) < 17)
+                          Text(
+                            companyName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              letterSpacing: 0,
+                              fontWeight: FontWeight.w400,
+                              color: barInk.withValues(alpha: .82),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                if (wide)
+                  IconButton(
+                    onPressed: scanAction,
+                    tooltip: 'Escanear',
+                    icon: const Icon(Icons.qr_code_scanner),
+                  ),
+                IconButton(
+                  tooltip: 'Apariencia',
+                  onPressed: appearance,
+                  icon: Icon(
+                    dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Alertas',
+                  onPressed: () => go(14),
+                  icon: Badge.count(
+                    count: count,
+                    isLabelVisible: count > 0,
+                    child: const Icon(Icons.notifications_none_rounded),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Ajustes',
+                  onPressed: () => go(13),
+                  icon: Badge(
+                    isLabelVisible: cloudUser != null,
+                    smallSize: 8,
+                    backgroundColor: barInk,
+                    child: const Icon(Icons.manage_accounts_outlined),
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+            ),
+            // El contenido se desliza por detrás de los flecos del toldo.
+            body: SafeArea(
+              minimum: const EdgeInsets.only(top: 8),
+              child: PageEnter(key: ValueKey(page), child: content()),
+            ),
+            bottomNavigationBar: wide || !MobileNavbar.pages.contains(page)
+                ? null
+                : MobileNavbar(
+                    page: page,
+                    onNavigate: go,
+                    onScan: scanAction,
+                    onMore: more,
+                  ),
+                ),
+              )),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
