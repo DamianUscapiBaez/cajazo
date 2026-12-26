@@ -1,5 +1,6 @@
 // Tema central: superficies, bordes, inputs y navegación de Cajazo.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:pos_pro/app/app_layout.dart';
 
@@ -186,36 +187,25 @@ class KeyShape extends OutlinedBorder {
   int get hashCode => Object.hash(side, edge, radius, depth);
 }
 
-/// Toldo de la tienda: la barra termina en flecos, uno del color y otro blanco.
+/// Toldo de la tienda bajo la barra celeste: flecos celestes y azul oscuro,
+/// separados por blancos. Son los mismos tres colores de los interruptores.
 class AwningShape extends ShapeBorder {
-  final Color stripe, line;
-  const AwningShape({required this.stripe, required this.line});
+  final Color bright, deep, paper, line;
+  const AwningShape({required this.bright, required this.deep,
+    required this.paper, required this.line});
 
   factory AwningShape.of(BuildContext context) => AwningShape.scheme(Theme.of(context).colorScheme);
   factory AwningShape.scheme(ColorScheme cs) => AwningShape(
-    stripe: cs.brightness == Brightness.dark ? cs.surfaceContainerHigh : Colors.white,
-    line: cs.primaryFixedDim.withValues(alpha: .45));
+    bright: cs.primaryFixed,
+    // De noche el azul oscuro no se vería: lo reemplaza el canto de la tecla.
+    deep: cs.brightness == Brightness.dark ? cs.primaryFixedDim : cs.onPrimaryFixed,
+    paper: cs.surface,
+    line: cs.outlineVariant);
 
   static const double drop = 12;
 
-  /// Cantidad par: dos barras juntas continúan la alternancia.
-  static int _count(double width) => (width / 52).round().clamp(1, 200) * 2;
-
-  Path _fringe(Rect rect, int from) {
-    final n = _count(rect.width), w = rect.width / n;
-    final path = Path();
-    for (var i = from; i < n; i += 2) {
-      final x = rect.left + w * i;
-      path
-        ..moveTo(x, rect.bottom - .5)
-        ..lineTo(x, rect.bottom + drop * .35)
-        ..arcToPoint(Offset(x + w, rect.bottom + drop * .35),
-          radius: Radius.elliptical(w / 2, drop * .65), clockwise: false)
-        ..lineTo(x + w, rect.bottom - .5)
-        ..close();
-    }
-    return path;
-  }
+  /// De cuatro en cuatro: dos barras juntas continúan la secuencia.
+  static int _count(double width) => (width / 104).round().clamp(1, 100) * 4;
 
   @override
   EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
@@ -224,31 +214,38 @@ class AwningShape extends ShapeBorder {
   Path getInnerPath(Rect rect, {TextDirection? textDirection}) => Path()..addRect(rect);
 
   @override
-  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
-      Path()..addRect(rect)..addPath(_fringe(rect, 0), Offset.zero);
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => Path()..addRect(rect);
 
   @override
   void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
-    final white = _fringe(rect, 1);
-    canvas.drawPath(white, Paint()..color = stripe);
-    canvas.save();
-    canvas.clipRect(Rect.fromLTRB(rect.left, rect.bottom, rect.right, rect.bottom + drop + 2));
-    canvas.drawPath(white, Paint()
+    final n = _count(rect.width), w = rect.width / n;
+    final edge = Paint()
       ..color = line
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2);
-    canvas.restore();
+      ..strokeWidth = 1.2;
+    for (var i = 0; i < n; i++) {
+      final x = rect.left + w * i;
+      final fringe = Path()
+        ..moveTo(x, rect.bottom)
+        ..lineTo(x, rect.bottom + drop * .35)
+        ..arcToPoint(Offset(x + w, rect.bottom + drop * .35),
+          radius: Radius.elliptical(w / 2, drop * .65), clockwise: false)
+        ..lineTo(x + w, rect.bottom);
+      final color = i.isOdd ? paper : i % 4 == 0 ? bright : deep;
+      canvas.drawPath(fringe, Paint()..color = color);
+      if (i.isOdd) canvas.drawPath(fringe, edge);
+    }
   }
 
   @override
   ShapeBorder scale(double t) => this;
 
   @override
-  bool operator ==(Object other) =>
-      other is AwningShape && other.stripe == stripe && other.line == line;
+  bool operator ==(Object other) => other is AwningShape && other.bright == bright &&
+      other.deep == deep && other.paper == paper && other.line == line;
 
   @override
-  int get hashCode => Object.hash(stripe, line);
+  int get hashCode => Object.hash(bright, deep, paper, line);
 }
 
 /// Marco común de todas las pantallas y ventanas. Respeta la letra grande del
@@ -341,13 +338,14 @@ abstract final class AppTheme {
           : Color.lerp(Colors.white, fill, .05)!,
       appBarTheme: AppBarTheme(
         backgroundColor: fill,
-        foregroundColor: fixedInk,
+        foregroundColor: Colors.white,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         surfaceTintColor: Colors.transparent,
         shape: AwningShape.scheme(scheme),
-        titleTextStyle: displayType(19, height: 1.2, color: fixedInk),
+        titleTextStyle: displayType(19, height: 1.2, color: Colors.white),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: scheme.surface,

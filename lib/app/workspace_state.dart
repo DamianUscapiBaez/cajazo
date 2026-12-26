@@ -72,6 +72,10 @@ abstract class WorkspaceState extends State<WorkspaceShell> {
   Widget search(String hint);
   Widget products({bool inventory = false, bool alert = false});
   Future<void> scanAction({bool receive = false, bool purchase = false});
+
+  /// Escáner de venta con el carrito a la vista. Desde cualquier pantalla.
+  Future<void> scanSale();
+  void more();
   Widget reports();
   /// [sound] nulo: quien llama ya avisó con otro sonido.
   void addProductToCart(Data p, {AppSound? sound = AppSound.add});

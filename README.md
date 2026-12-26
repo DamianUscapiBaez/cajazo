@@ -2,7 +2,7 @@
 
 Punto de venta para bodegas y pequeños negocios, hecho en Flutter. Un producto de **NURIA**.
 
-Versión **1.22.1+31** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
+Versión **1.23.1+33** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
 
 **Contenido**
 
@@ -176,7 +176,7 @@ supabase/                   SQL y funciones opcionales
 
 ## 6. Reglas de diseño
 
-La identidad sale de la bodega: la barra termina como un **toldo** y los botones son **teclas** de caja registradora.
+La identidad sale de la bodega: bajo la barra celeste de letras blancas cuelga un **toldo** celeste, blanco y azul oscuro, y los botones son **teclas** de caja registradora.
 
 ### Color
 
@@ -279,6 +279,7 @@ El entorno donde se preparó esta entrega no tiene Flutter. Se revisaron la estr
 
 | Versión | Cambios principales |
 | --- | --- |
+| **1.23** | Escáner con cámara, lista y total en una sola pantalla. Barra celeste con letras blancas y toldo de tres colores. |
 | **1.22** | Diseño Toldo, colores nuevos, logo e íconos. La tablet conserva el formato del celular. |
 | **1.21** | Sonidos, animaciones al vender y calendario de rango en ventana. |
 | **1.20** | Filtros con cantidades y tablas con páginas. |

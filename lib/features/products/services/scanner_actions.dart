@@ -2,9 +2,12 @@
 // POS PRO | Flujo de escaneo y asociación de códigos.
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/app/app_layout.dart';
+import 'package:pos_pro/app/widgets/mobile_navbar.dart';
 import 'package:pos_pro/app/workspace_state.dart';
 import 'package:pos_pro/data/store.dart';
-import 'package:pos_pro/services/scanner/barcode_scanner.dart';
+import 'package:pos_pro/features/sales/screens/sale_scanner_screen.dart';
+import 'package:pos_pro/shared/widgets/app_ui.dart';
 import 'package:pos_pro/shared/widgets/option_picker.dart';
 
 mixin ScannerActionsModule on WorkspaceState {
@@ -46,11 +49,17 @@ mixin ScannerActionsModule on WorkspaceState {
     return ok ? s.product(code) : null;
   }
 
-  /// Resuelve un código escaneado y dirige al flujo de venta o recepción correspondiente.
   @override
-  Future<void> scanAction({bool receive = false, bool purchase = false}) async {
-    if (!receive && !purchase && page == 1) {
-      final review = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => SaleScannerScreen(
+  Future<void> scanSale() async {
+    if (busy) return;
+    if (page != 1) go(1);
+    final desk = AppLayout.desk(context);
+    final next = await Navigator.of(context).push<int>(PageRouteBuilder<int>(
+      transitionDuration: const Duration(milliseconds: 160),
+      reverseTransitionDuration: const Duration(milliseconds: 120),
+      transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
+      pageBuilder: (_, _, _) => SaleScannerScreen(
+        business: '${(s.data['company'] as Map?)?['name'] ?? ''}'.trim(),
         onCode: (code) async {
           var p = s.product(code);
           if (p == null) p = await _resolveNewCode(code);
@@ -73,18 +82,38 @@ mixin ScannerActionsModule on WorkspaceState {
           addProductToCart(p, sound: null);
           return null;
         },
+        nameOf: (code) {
+          final p = s.product(code);
+          return p == null ? code : productDisplayName(p);
+        },
         lines: (redraw) => [for (final code in cart.keys.toList()) cartLine(code, redraw)],
         totalLabel: () => money(total),
-        countLabel: () => '${cart.length} productos',
+        countLabel: () => cart.isEmpty ? 'Sin productos' : plural(cart.length, 'producto'),
         hasCart: () => cart.isNotEmpty,
         onVariable: variableSale,
-      )));
-      if (mounted) {
-        refresh();
-        if (review == true && cart.isNotEmpty) await checkout();
-      }
-      return;
+        // La misma barra de abajo: se puede ir a otra pantalla sin cerrar antes.
+        navigation: desk ? null : (close) => MobileNavbar(
+          page: 1, scanning: true,
+          onScan: () => close(null),
+          onMore: () => close(SaleScannerScreen.openMenu),
+          onNavigate: close),
+      ),
+    ));
+    if (!mounted) return;
+    refresh();
+    if (next == SaleScannerScreen.review) {
+      if (cart.isNotEmpty) await checkout();
+    } else if (next == SaleScannerScreen.openMenu) {
+      more();
+    } else if (next != null) {
+      go(next);
     }
+  }
+
+  /// Resuelve un código escaneado y dirige al flujo de venta o recepción correspondiente.
+  @override
+  Future<void> scanAction({bool receive = false, bool purchase = false}) async {
+    if (!receive && !purchase && page == 1) return scanSale();
     final code = await readCode();
     if (code == null || !mounted) return;
     Data? p = s.product(code);

@@ -45,7 +45,7 @@ class SideNav extends StatelessWidget {
               if (expanded) ...[
                 const SizedBox(width: 10),
                 Expanded(child: Text('Cajazo', maxLines: 1,
-                  style: displayType(22, color: c.onPrimaryFixed))),
+                  style: displayType(22, color: Colors.white))),
               ],
             ]),
           ),

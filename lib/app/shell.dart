@@ -226,6 +226,7 @@ class _Home extends WorkspaceState
     _ => dashboard(),
   };
 
+  @override
   void more() => showModalBottomSheet<void>(
     context: context,
     useSafeArea: true,
@@ -283,9 +284,9 @@ class _Home extends WorkspaceState
     // El toldo cruza toda la pantalla, en celular, tablet y web.
     final bar = Theme.of(context).appBarTheme;
     final barColor = colors.primaryFixed;
-    final barInk = colors.onPrimaryFixed;
+    const barInk = Colors.white;
     final overlay =
-        SystemUiOverlayStyle.dark
+        SystemUiOverlayStyle.light
             .copyWith(
               statusBarColor: Colors.transparent,
               systemNavigationBarColor: colors.surface,
@@ -351,10 +352,12 @@ class _Home extends WorkspaceState
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
+                              // Sin esto hereda la letra gruesa del título.
+                              fontFamily: 'Inter',
                               fontSize: 12,
                               letterSpacing: 0,
-                              fontWeight: FontWeight.w400,
-                              color: barInk.withValues(alpha: .82),
+                              fontWeight: FontWeight.w700,
+                              color: barInk,
                             ),
                           ),
                       ],
@@ -408,7 +411,7 @@ class _Home extends WorkspaceState
                 : MobileNavbar(
                     page: page,
                     onNavigate: go,
-                    onScan: scanAction,
+                    onScan: scanSale,
                     onMore: more,
                   ),
                 ),

@@ -9,12 +9,16 @@ class MobileNavbar extends StatelessWidget {
   final int page;
   final ValueChanged<int> onNavigate;
   final VoidCallback onScan, onMore;
+
+  /// Con el escáner abierto, la tecla del centro pasa a azul oscuro y lo cierra.
+  final bool scanning;
   const MobileNavbar({
     super.key,
     required this.page,
     required this.onNavigate,
     required this.onScan,
     required this.onMore,
+    this.scanning = false,
   });
   @override
   Widget build(BuildContext context) {
@@ -47,15 +51,17 @@ class MobileNavbar extends StatelessWidget {
                             child: SizedBox.square(
                               dimension: 54,
                               child: Material(
-                                color: colors.primaryFixed,
-                                shape: KeyShape(edge: colors.primaryFixedDim, radius: 16),
+                                color: scanning ? colors.onPrimaryFixed : colors.primaryFixed,
+                                shape: KeyShape(radius: 16, edge: colors.primaryFixedDim,
+                                  side: scanning ? BorderSide(color: colors.primaryFixed, width: 1.5)
+                                      : BorderSide.none),
                                 clipBehavior: Clip.antiAlias,
                                 child: IconButton(
-                                  tooltip: item.$2,
+                                  tooltip: scanning ? 'Cerrar escáner' : item.$2,
                                   onPressed: onScan,
-                                  color: colors.onPrimaryFixed,
+                                  color: scanning ? colors.primaryFixed : colors.onPrimaryFixed,
                                   padding: const EdgeInsets.only(bottom: 4),
-                                  icon: Icon(item.$3, size: 27),
+                                  icon: Icon(scanning ? Icons.close_rounded : item.$3, size: 27),
                                 ),
                               ),
                             ),
@@ -65,7 +71,7 @@ class MobileNavbar extends StatelessWidget {
                             item.$2,
                             item.$3,
                             item.$1 == -2
-                                ? !pages.contains(page)
+                                ? !scanning && !pages.contains(page)
                                 : page == item.$1,
                             item.$1 == -2 ? onMore : () => onNavigate(item.$1),
                           ),

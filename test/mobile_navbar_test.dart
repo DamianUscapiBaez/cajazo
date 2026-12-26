@@ -26,6 +26,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Con el escáner abierto la tecla del centro lo cierra', (tester) async {
+    var closed = false;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(
+      bottomNavigationBar: MobileNavbar(page: 1, scanning: true, onNavigate: (_) {},
+        onScan: () => closed = true, onMore: () {}),
+    )));
+    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+    await tester.tap(find.byTooltip('Cerrar escáner'));
+    expect(closed, isTrue);
+  });
+
   testWidgets('Historial y Kardex se abren desde sus accesos directos', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
