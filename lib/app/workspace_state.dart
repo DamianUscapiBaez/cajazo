@@ -30,7 +30,7 @@ abstract class WorkspaceState extends State<WorkspaceShell> {
   String period = '7 días';
   String reportFrom = '', reportTo = '';
   bool busy = false;
-  int productLimit = 24;
+  int productLimit = 12;
   late final PhotoQueue photos;
   late final LiveEvents live;
   bool foreground = true;

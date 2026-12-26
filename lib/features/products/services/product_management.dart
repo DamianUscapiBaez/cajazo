@@ -302,7 +302,7 @@ mixin ProductsModule on WorkspaceState {
     },
     onChanged: (v) {
       query = v.trim().toLowerCase();
-      productLimit = 24;
+      productLimit = 12;
       refresh();
     },
   );

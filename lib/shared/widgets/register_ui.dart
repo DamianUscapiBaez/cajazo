@@ -71,7 +71,7 @@ class _PressScaleState extends State<PressScale> {
       onPointerCancel: (_) => press(false),
       child: AnimatedScale(
         scale: MediaQuery.disableAnimationsOf(context) ? 1 : down ? .96 : over ? 1.02 : 1,
-        duration: const Duration(milliseconds: 130),
+        duration: const Duration(milliseconds: 90),
         curve: Curves.easeOut,
         child: widget.child,
       ),
@@ -88,14 +88,14 @@ class Appear extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (index >= 14 || MediaQuery.disableAnimationsOf(context)) return child;
-    final wait = index * 26, total = wait + 240;
+    if (index >= 10 || MediaQuery.disableAnimationsOf(context)) return child;
+    final wait = index * 10, total = wait + 130;
+    // Solo crece un poco: la ficha se ve y se puede tocar desde el primer instante.
     return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: 1),
+      tween: Tween<double>(begin: .95, end: 1),
       duration: Duration(milliseconds: total),
       curve: Interval(wait / total, 1, curve: Curves.easeOutCubic),
-      builder: (_, t, child) => Opacity(opacity: t,
-        child: Transform.scale(scale: .92 + .08 * t, child: child)),
+      builder: (_, t, child) => Transform.scale(scale: t, child: child),
       child: child,
     );
   }
@@ -182,11 +182,12 @@ class PageEnter extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween<double>(begin: MediaQuery.disableAnimationsOf(context) ? 1 : 0, end: 1),
-    duration: const Duration(milliseconds: 220),
+    duration: const Duration(milliseconds: 130),
     curve: Curves.easeOutCubic,
-    builder: (_, t, child) => Opacity(opacity: t,
-      child: Transform.translate(offset: Offset(0, (1 - t) * 10), child: child)),
-    child: child,
+    // Sin desvanecer: el contenido está a la vista desde el primer cuadro.
+    builder: (_, t, child) =>
+        Transform.translate(offset: Offset(0, (1 - t) * 8), child: child),
+    child: RepaintBoundary(child: child),
   );
 }
 

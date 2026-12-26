@@ -336,7 +336,7 @@ mixin DirectoriesModule on WorkspaceState {
       header: CrudHeader(title: labels[k]!, hint: 'Buscar nombre o contacto',
         createLabel: isCustomer ? 'Nuevo cliente' : 'Nuevo proveedor', icon: icon,
         count: repo.rows(k).length, onCreate: busy ? null : () => edit(k),
-        onSearch: (value) { query = value.trim().toLowerCase(); productLimit = 24; refresh(); },
+        onSearch: (value) { query = value.trim().toLowerCase(); productLimit = 12; refresh(); },
         filters: !isCustomer ? null : FilterBar(
           options: const ['Todos', 'Con deuda', 'Al día', 'Cotizaciones'],
           selected: customerFilter,
@@ -344,7 +344,7 @@ mixin DirectoriesModule on WorkspaceState {
             f: found.where((r) => belongs(r, f)).length},
           tones: const {'Con deuda': StatusTone.warning, 'Al día': StatusTone.success,
             'Cotizaciones': StatusTone.info},
-          onSelected: (f) { customerFilter = f; productLimit = 24; refresh(); },
+          onSelected: (f) { customerFilter = f; productLimit = 12; refresh(); },
         )),
       children: [
         if (rows.isEmpty) Card(child: CajazoEmpty(icon: icon, title: 'No hay registros para mostrar',

@@ -86,7 +86,7 @@ mixin ReportsModule on WorkspaceState {
             reportFrom = '';
             reportTo = '';
           }
-          productLimit = 24;
+          productLimit = 12;
           refresh();
         },
       ),

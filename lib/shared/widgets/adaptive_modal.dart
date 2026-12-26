@@ -46,6 +46,7 @@ Future<T?> adaptiveModal<T>(BuildContext context, Widget child, {double maxWidth
     enableDrag: dismissible,
     isScrollControlled: true,
     showDragHandle: true,
+    sheetAnimationStyle: quickSheet,
     backgroundColor: Theme.of(context).colorScheme.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl))),
     builder: (ctx) => SafeArea(

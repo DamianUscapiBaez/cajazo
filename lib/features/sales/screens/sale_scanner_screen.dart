@@ -45,6 +45,9 @@ class _SaleScannerScreenState extends State<SaleScannerScreen> {
   Timer? reset;
   String status = hint, buffer = '';
   bool failed = false, added = false, processing = false;
+  /// La cámara enciende cuando la pantalla ya terminó de abrir, para no trabarla.
+  bool live = false;
+  Animation<double>? opening;
   bool torch = false, zoomed = false, cameraOn = true, cameraBusy = false, typing = false;
 
   bool get supported => kIsWeb || const [TargetPlatform.android, TargetPlatform.iOS,
@@ -155,7 +158,24 @@ class _SaleScannerScreenState extends State<SaleScannerScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (live || opening != null) return;
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation == null || animation.status == AnimationStatus.completed) {
+      live = true;
+    } else {
+      opening = animation..addStatusListener(_opened);
+    }
+  }
+
+  void _opened(AnimationStatus status) {
+    if (status == AnimationStatus.completed && mounted && !live) setState(() => live = true);
+  }
+
+  @override
   void dispose() {
+    opening?.removeStatusListener(_opened);
     reset?.cancel();
     controller.dispose();
     manual.dispose();
@@ -183,13 +203,13 @@ class _SaleScannerScreenState extends State<SaleScannerScreen> {
 
   Widget _viewer() {
     final cs = Theme.of(context).colorScheme;
-    final ready = !processing && !cameraBusy;
+    final ready = live && !processing && !cameraBusy;
     final frame = failed ? const Color(0xffff8a80) : added ? statusSuccess.$2 : cs.primaryFixed;
     return ClipRRect(
       key: cameraKey,
       borderRadius: BorderRadius.circular(AppRadius.lg),
       child: ColoredBox(color: cs.onPrimaryFixed, child: Stack(fit: StackFit.expand, children: [
-        if (supported) MobileScanner(controller: controller, onDetect: _detect,
+        if (supported && live) MobileScanner(controller: controller, onDetect: _detect,
           errorBuilder: (_, _) => const Center(child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 72),
             child: Text('Cámara no disponible. Revisa el permiso o escribe el código.',

@@ -1,5 +1,6 @@
 // GUÍA DE MANTENIMIENTO: Implementación del servicio scanner actions. Revisa sus funciones públicas y sus llamadas antes de cambiar el comportamiento.
 // POS PRO | Flujo de escaneo y asociación de códigos.
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 
 import 'package:pos_pro/app/app_layout.dart';
@@ -52,11 +53,13 @@ mixin ScannerActionsModule on WorkspaceState {
   @override
   Future<void> scanSale() async {
     if (busy) return;
-    if (page != 1) go(1);
+    final before = {...cart};
+    // Mientras se escanea no se procesan fotos.
+    photos.setAllowed(false);
     final desk = AppLayout.desk(context);
     final next = await Navigator.of(context).push<int>(PageRouteBuilder<int>(
-      transitionDuration: const Duration(milliseconds: 160),
-      reverseTransitionDuration: const Duration(milliseconds: 120),
+      transitionDuration: const Duration(milliseconds: 90),
+      reverseTransitionDuration: const Duration(milliseconds: 70),
       transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
       pageBuilder: (_, _, _) => SaleScannerScreen(
         business: '${(s.data['company'] as Map?)?['name'] ?? ''}'.trim(),
@@ -100,13 +103,20 @@ mixin ScannerActionsModule on WorkspaceState {
       ),
     ));
     if (!mounted) return;
-    refresh();
+    photos.setAllowed(foreground && !busy && page != 1 && page != 8);
+    // Una sola actualización de pantalla al cerrar, y solo si hace falta.
+    final changed = !mapEquals(before, cart);
     if (next == SaleScannerScreen.review) {
+      page != 1 ? go(1) : refresh();
       if (cart.isNotEmpty) await checkout();
     } else if (next == SaleScannerScreen.openMenu) {
+      if (changed) refresh();
       more();
-    } else if (next != null) {
+    } else if (next != null && next != page) {
       go(next);
+    } else if (next == null && changed) {
+      // Con productos agregados se vuelve a la venta; si no, a donde estaba.
+      page != 1 ? go(1) : refresh();
     }
   }
 

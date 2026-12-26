@@ -334,6 +334,13 @@ abstract final class AppTheme {
       fontFamily: 'Inter',
       colorScheme: scheme,
       extensions: [register],
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: QuickPageTransitions(),
+        TargetPlatform.linux: QuickPageTransitions(),
+        TargetPlatform.windows: QuickPageTransitions(),
+        TargetPlatform.macOS: QuickPageTransitions(),
+        TargetPlatform.iOS: QuickPageTransitions(),
+      }),
       scaffoldBackgroundColor: dark ? Color.lerp(const Color(0xff071420), fill, .03)!
           : Color.lerp(Colors.white, fill, .05)!,
       appBarTheme: AppBarTheme(
@@ -527,3 +534,30 @@ ThemeMode posThemeMode(Object? value) => switch (value) {
   'system' => ThemeMode.system,
   _ => ThemeMode.light,
 };
+
+/// Hojas inferiores: suben y bajan rápido en toda la app.
+const quickSheet = AnimationStyle(
+  duration: Duration(milliseconds: 170), reverseDuration: Duration(milliseconds: 110));
+
+/// Cambio de pantalla corto: entra desde la derecha con un desvanecido leve.
+/// El que trae Flutter en Android dura 450 ms.
+class QuickPageTransitions extends PageTransitionsBuilder {
+  const QuickPageTransitions();
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 170);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 120);
+
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context,
+      Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return SlideTransition(
+      position: animation.drive(Tween(begin: const Offset(.06, 0), end: Offset.zero)
+          .chain(CurveTween(curve: Curves.easeOutCubic))),
+      child: FadeTransition(
+        opacity: animation.drive(CurveTween(curve: const Interval(0, .7))), child: child));
+  }
+}

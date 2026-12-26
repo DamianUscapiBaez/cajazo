@@ -338,6 +338,7 @@ mixin InventoryHistoryModule on WorkspaceState {
 
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: quickSheet,
       showDragHandle: true,
       isScrollControlled: true,
       useSafeArea: true,

@@ -104,7 +104,7 @@ class MobileNavbar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
+                duration: const Duration(milliseconds: 110),
                 curve: Curves.easeOut,
                 width: 52,
                 height: 30,

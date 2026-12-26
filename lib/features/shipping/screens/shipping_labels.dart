@@ -171,7 +171,7 @@ mixin ShippingLabelsModule on WorkspaceState {
         onSelectionChanged: (value) {
           _shippingHistory = value.first;
           query = '';
-          productLimit = 24;
+          productLimit = 12;
           refresh();
         },
       ),

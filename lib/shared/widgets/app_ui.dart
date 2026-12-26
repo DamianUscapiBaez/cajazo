@@ -147,7 +147,7 @@ class FilterBar extends StatefulWidget {
 }
 
 class _FilterBarState extends State<FilterBar> {
-  static const _time = Duration(milliseconds: 180);
+  static const _time = Duration(milliseconds: 120);
   final scroll = ScrollController();
   bool before = false, after = false;
 
@@ -321,7 +321,7 @@ class FilterMenu extends StatelessWidget {
         ])),
       ],
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: const Duration(milliseconds: 120),
         constraints: const BoxConstraints(minHeight: 46),
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
@@ -539,12 +539,12 @@ class RecordTable extends StatefulWidget {
 class _RecordTableState extends State<RecordTable> {
   /// La cantidad de filas elegida vale para todas las tablas de la sesión.
   static int lastSize = RecordTable.pageSizes.first;
-  int size = lastSize, page = 0, shown = 24;
+  int size = lastSize, page = 0, shown = 12;
 
   @override
   void didUpdateWidget(RecordTable old) {
     super.didUpdateWidget(old);
-    if (old.resetKey != widget.resetKey) { page = 0; shown = 24; }
+    if (old.resetKey != widget.resetKey) { page = 0; shown = 12; }
   }
 
   void _open(int next) {

@@ -127,7 +127,6 @@ class _Home extends WorkspaceState
     if (n < 0 || n >= menu.length || n == page) return;
     if (n == 8 && _mobile && !kIsWeb) {
       if (cashRouteActive) return;
-      if (page != 1) go(1);
       unawaited(openCashScreen());
       return;
     }
@@ -135,7 +134,7 @@ class _Home extends WorkspaceState
     _fromSettings = n != 13 && _settingsChildren.contains(n) &&
         (page == 13 || _fromSettings);
     page = n;
-    productLimit = 24;
+    productLimit = 12;
     query = '';
     category = '';
     sku = '';
@@ -232,6 +231,7 @@ class _Home extends WorkspaceState
     useSafeArea: true,
     showDragHandle: true,
     isScrollControlled: true,
+    sheetAnimationStyle: quickSheet,
     builder: (ctx) => SafeArea(
       child: FractionallySizedBox(
         heightFactor: .80,

@@ -279,6 +279,7 @@ mixin SalesModule on WorkspaceState {
 
   Future<void> _openOrderSheet() => showModalBottomSheet<void>(
     context: context,
+    sheetAnimationStyle: quickSheet,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
@@ -397,10 +398,10 @@ mixin SalesModule on WorkspaceState {
         .where(
           (p) =>
               p['archived'] != true &&
-              "${productDisplayName(p)} ${productCodes(p).join(' ')}"
+              (category == '' || p['category'] == category) &&
+              (query.isEmpty || "${productDisplayName(p)} ${productCodes(p).join(' ')}"
                   .toLowerCase()
-                  .contains(query) &&
-              (category == '' || p['category'] == category),
+                  .contains(query)),
         )
         .toList();
     final families = <String, List<Data>>{};

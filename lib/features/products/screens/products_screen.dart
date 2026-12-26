@@ -54,7 +54,7 @@ class ProductsScreen extends StatefulWidget {
 
 class _ProductsScreenState extends State<ProductsScreen> {
   String query = '', category = '';
-  int limit = 24;
+  int limit = 12;
   String filter = 'Todos', order = 'Nombre';
   final selected = <String>{};
   bool selecting = false;
@@ -63,7 +63,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
   @override
   Widget build(BuildContext context) {
     final shop = widget.shop;
-    final pool = (widget.alert ? shop.alerts : shop.rows('products')).where((p) =>
+    final pool = (widget.alert ? shop.alerts : shop.rows('products')).where((p) => query.isEmpty ||
       "${productDisplayName(p)} ${p['sku']} ${productCodes(p).join(' ')} ${p['brand']} ${p['description']}"
           .toLowerCase().contains(query)).toList();
     bool inState(Data p, String state) => switch (state) {
@@ -88,13 +88,16 @@ class _ProductsScreenState extends State<ProductsScreen> {
     final categoryCounts = {for (final e in byCategory.entries) e.key: distinct(e.value)};
     final categoryNames = [for (final name in {'', 'Sin categoría', ...shop.names('categories')})
       if (name.isEmpty || name == category || categoryCounts.containsKey(name)) name];
+    // El nombre en minúsculas se calcula una vez por producto, no en cada comparación.
+    final names = Map<Data, String>.identity();
+    if (order == 'Nombre') {
+      for (final p in list) { names[p] = '${p['name']}'.toLowerCase(); }
+    }
     list.sort(
       (a, b) => switch (order) {
         'Stock' => number(a['stock']).compareTo(number(b['stock'])),
         'Precio' => number(a['price']).compareTo(number(b['price'])),
-        _ => '${a['name']}'.toLowerCase().compareTo(
-          '${b['name']}'.toLowerCase(),
-        ),
+        _ => names[a]!.compareTo(names[b]!),
       },
     );
     String groupKey(Data p) {
@@ -157,7 +160,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 ),
                 onChanged: (v) => setState(() {
                   query = v.trim().toLowerCase();
-                  limit = 24;
+                  limit = 12;
                 }),
               );
         final categories = FilterBar(
@@ -167,7 +170,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 labelOf: (name) => name.isEmpty ? 'Todas' : name,
                 onSelected: (name) => setState(() {
                   category = name;
-                  limit = 24;
+                  limit = 12;
                 }),
               );
         return Scaffold(
@@ -320,22 +323,22 @@ class _ProductsScreenState extends State<ProductsScreen> {
                     icon: Icons.category_outlined, label: 'Categoría',
                     value: category, neutral: '', options: categoryNames, counts: categoryCounts,
                     labelOf: (name) => name.isEmpty ? 'Todas' : name,
-                    onSelected: (name) => setState(() { category = name; limit = 24; }),
+                    onSelected: (name) => setState(() { category = name; limit = 12; }),
                   ),
                   const SizedBox(width: 12),
                   Expanded(child: FilterBar(
                     options: _states, selected: filter, counts: stateCounts, tones: _tones,
-                    onSelected: (v) => setState(() { filter = v; limit = 24; }),
+                    onSelected: (v) => setState(() { filter = v; limit = 12; }),
                   )),
                   const SizedBox(width: 12),
                   if (category.isNotEmpty || filter != 'Todos') IconButton(
                     tooltip: 'Quitar filtros',
-                    onPressed: () => setState(() { category = ''; filter = 'Todos'; limit = 24; }),
+                    onPressed: () => setState(() { category = ''; filter = 'Todos'; limit = 12; }),
                     icon: const Icon(Icons.filter_alt_off_outlined)),
                   FilterMenu(
                     icon: Icons.sort_rounded, label: 'Orden',
                     value: order, neutral: 'Nombre', options: const ['Nombre', 'Stock', 'Precio'],
-                    onSelected: (v) => setState(() { order = v; limit = 24; }),
+                    onSelected: (v) => setState(() { order = v; limit = 12; }),
                   ),
                 ]),
               ],
@@ -405,7 +408,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                           onPressed: () => setState(() {
                             category = '';
                             filter = 'Todos';
-                            limit = 24;
+                            limit = 12;
                           }),
                           child: const Text('Limpiar filtros'),
                         )
@@ -461,6 +464,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
     var nextOrder = order;
     final applied = await showModalBottomSheet<bool>(
       context: context,
+      sheetAnimationStyle: quickSheet,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (sheetContext) => StatefulBuilder(
@@ -501,7 +505,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
       setState(() {
         filter = nextFilter;
         order = nextOrder;
-        limit = 24;
+        limit = 12;
       });
   }
 

@@ -1,6 +1,7 @@
 // Gestión de existencias: el producto comercial no edita lotes ni stock.
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/shared/widgets/adaptive_modal.dart';
 import 'package:pos_pro/shared/widgets/app_card.dart';
@@ -463,6 +464,7 @@ class _InventoryDetailScreenState extends State<InventoryDetailScreen> {
 
     final result = await showModalBottomSheet<List<String>>(
       context: context,
+      sheetAnimationStyle: quickSheet,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) => SafeArea(

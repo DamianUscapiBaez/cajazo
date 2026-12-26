@@ -41,7 +41,7 @@ mixin SalesHistoryModule on WorkspaceState {
       historyRange = range;
     }
     historyPeriod = period;
-    productLimit = 24;
+    productLimit = 12;
     refresh();
   }
 
@@ -117,7 +117,7 @@ mixin SalesHistoryModule on WorkspaceState {
             hintText: 'Buscar cliente, producto o número'),
           onChanged: (v) {
             historyQuery = v;
-            productLimit = 24;
+            productLimit = 12;
             refresh();
           },
         ),
@@ -129,7 +129,7 @@ mixin SalesHistoryModule on WorkspaceState {
             'Créditos': StatusTone.warning, 'Anuladas': StatusTone.danger},
           onSelected: (v) {
             historyType = v;
-            productLimit = 24;
+            productLimit = 12;
             refresh();
           },
         ),
