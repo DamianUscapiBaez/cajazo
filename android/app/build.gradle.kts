@@ -11,6 +11,10 @@ val releaseSigningFile = rootProject.file("key.properties")
 if (releaseSigningFile.exists()) {
     releaseSigningFile.inputStream().use { releaseSigning.load(it) }
 }
+// La clave solo cuenta si tiene contraseña y el archivo existe.
+val releaseKey = releaseSigning.getProperty("storeFile")?.trim().orEmpty()
+val hasReleaseKey = releaseKey.isNotEmpty() && rootProject.file(releaseKey).exists() &&
+    listOf("storePassword", "keyAlias", "keyPassword").all { !releaseSigning.getProperty(it).isNullOrBlank() }
 
 android {
     namespace = "com.pospro.pos_pro"
@@ -23,7 +27,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.runia.cajazo"
+        applicationId = "com.cajazo.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -37,9 +41,9 @@ android {
     }
 
     signingConfigs {
-        if (releaseSigningFile.exists()) {
+        if (hasReleaseKey) {
             create("release") {
-                storeFile = rootProject.file(requireNotNull(releaseSigning.getProperty("storeFile")))
+                storeFile = rootProject.file(releaseKey)
                 storePassword = requireNotNull(releaseSigning.getProperty("storePassword"))
                 keyAlias = requireNotNull(releaseSigning.getProperty("keyAlias"))
                 keyPassword = requireNotNull(releaseSigning.getProperty("keyPassword"))
@@ -49,8 +53,9 @@ android {
 
     buildTypes {
         release {
-            // Never sign a production release with the debug key.
-            signingConfig = if (releaseSigningFile.exists()) signingConfigs.getByName("release") else null
+            // Sin tu clave, `flutter run --release` usa la de pruebas: sirve para tu
+            // celular, pero Google Play no la acepta. Créala con: bash tool/clave.sh
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
 }

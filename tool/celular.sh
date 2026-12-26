@@ -24,7 +24,9 @@ case "$modo" in
   perfil)  orden=(flutter run --profile) ;;
   apk)     orden=(flutter build apk --release --target-platform android-arm64) ;;
   tienda)
-    [ -f android/key.properties ] || { echo "Falta android/key.properties con tu clave. Mira README.md, sección 3."; exit 1; }
+    if ! grep -Eq '^storePassword=.+' android/key.properties 2>/dev/null || [ ! -f android/cajazo.jks ]; then
+      echo "Falta tu clave de firma. Créala con: bash tool/clave.sh"; exit 1
+    fi
     orden=(flutter build appbundle --release) ;;
   *) echo "Modo desconocido: $modo. Usa debug, limpiar, perfil, apk o tienda."; exit 2 ;;
 esac

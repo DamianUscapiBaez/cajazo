@@ -18,7 +18,7 @@ Future<void> googleLogin() async {
     throw StateError('El acceso con Google no está disponible en esta versión.');
   await cloud!.auth.signInWithOAuth(
     OAuthProvider.google,
-    redirectTo: kIsWeb ? null : 'com.runia.cajazo://auth',
+    redirectTo: kIsWeb ? null : 'com.cajazo.app://auth',
     authScreenLaunchMode: kIsWeb
         ? LaunchMode.platformDefault
         : LaunchMode.externalApplication,
@@ -58,7 +58,7 @@ class _EmailAccessState extends State<_EmailAccess> {
         final result = await cloud!.auth.signUp(
           email: email.text.trim(),
           password: password.text,
-          emailRedirectTo: kIsWeb ? null : 'com.runia.cajazo://auth',
+          emailRedirectTo: kIsWeb ? null : 'com.cajazo.app://auth',
         );
         if (!mounted) return;
         if (result.session == null) {

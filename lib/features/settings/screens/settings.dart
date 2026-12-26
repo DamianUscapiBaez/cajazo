@@ -259,7 +259,7 @@ mixin SettingsModule on WorkspaceState {
       (5, stack([
     section('Mi cuenta'),
     accountCard(),
-    _settingsGroup([
+    if (AppFeatures.plans) _settingsGroup([
       _setting(
         Icons.workspace_premium_outlined,
         'Planes y dispositivos',
