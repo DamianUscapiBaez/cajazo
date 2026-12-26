@@ -73,7 +73,7 @@ mixin AccountsModule on WorkspaceState {
             return;
           await cloud!.auth.signInWithOAuth(
             OAuthProvider.google,
-            redirectTo: kIsWeb ? null : 'com.pospro.pos_pro.mejoras://auth',
+            redirectTo: kIsWeb ? null : 'com.runia.cajazo://auth',
             authScreenLaunchMode: kIsWeb
                 ? LaunchMode.platformDefault
                 : LaunchMode.externalApplication,

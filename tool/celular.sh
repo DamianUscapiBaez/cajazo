@@ -5,6 +5,7 @@
 #   bash tool/celular.sh limpiar    borra lo compilado y luego abre en debug
 #   bash tool/celular.sh perfil     modo perfil: consumo real en el celular
 #   bash tool/celular.sh apk        genera el APK final para celulares de 64 bits
+#   bash tool/celular.sh tienda    genera el archivo .aab para Google Play
 #
 # Lo que se escriba después se pasa a Flutter, por ejemplo: -d ID_DEL_CELULAR
 # Tope de RAM por defecto: 7G. Para cambiarlo: TOPE=9G bash tool/celular.sh
@@ -22,7 +23,10 @@ case "$modo" in
   limpiar) orden=(flutter run --debug); limpiar=1 ;;
   perfil)  orden=(flutter run --profile) ;;
   apk)     orden=(flutter build apk --release --target-platform android-arm64) ;;
-  *) echo "Modo desconocido: $modo. Usa debug, limpiar, perfil o apk."; exit 2 ;;
+  tienda)
+    [ -f android/key.properties ] || { echo "Falta android/key.properties con tu clave. Mira README.md, sección 3."; exit 1; }
+    orden=(flutter build appbundle --release) ;;
+  *) echo "Modo desconocido: $modo. Usa debug, limpiar, perfil, apk o tienda."; exit 2 ;;
 esac
 command -v flutter >/dev/null || { echo "No encuentro el comando flutter en esta terminal."; exit 1; }
 
@@ -76,5 +80,7 @@ codigo=0
 ${tope[@]+"${tope[@]}"} "${orden[@]}" "$@" || codigo=$?
 if [ "$codigo" -ne 0 ]; then
   echo; echo "Falló (código $codigo). Copia el error y el contenido de $REGISTRO."
+elif [ "$modo" = tienda ]; then
+  echo; echo "Sube este archivo a Play Console: build/app/outputs/bundle/release/app-release.aab"
 fi
 exit "$codigo"

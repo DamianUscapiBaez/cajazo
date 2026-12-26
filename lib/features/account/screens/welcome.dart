@@ -2,6 +2,7 @@
 // Cajazo | Acceso, registro, modo invitado y guía visual inicial.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:pos_pro/app/theme.dart';
@@ -10,7 +11,6 @@ import 'package:pos_pro/shared/components.dart';
 import 'package:pos_pro/shared/error_text.dart';
 import 'package:pos_pro/shared/widgets/app_dialog.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
 import 'package:pos_pro/shared/widgets/register_ui.dart';
 
 Future<void> googleLogin() async {
@@ -18,7 +18,7 @@ Future<void> googleLogin() async {
     throw StateError('El acceso con Google no está disponible en esta versión.');
   await cloud!.auth.signInWithOAuth(
     OAuthProvider.google,
-    redirectTo: kIsWeb ? null : 'com.pospro.pos_pro.mejoras://auth',
+    redirectTo: kIsWeb ? null : 'com.runia.cajazo://auth',
     authScreenLaunchMode: kIsWeb
         ? LaunchMode.platformDefault
         : LaunchMode.externalApplication,
@@ -58,7 +58,7 @@ class _EmailAccessState extends State<_EmailAccess> {
         final result = await cloud!.auth.signUp(
           email: email.text.trim(),
           password: password.text,
-          emailRedirectTo: kIsWeb ? null : 'com.pospro.pos_pro.mejoras://auth',
+          emailRedirectTo: kIsWeb ? null : 'com.runia.cajazo://auth',
         );
         if (!mounted) return;
         if (result.session == null) {
@@ -194,140 +194,113 @@ class _WelcomeState extends State<WelcomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
     final online = cloud != null;
-    final muted = theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant);
-    final guest = ChargeButton(
-      label: 'Continuar como invitado',
-      onPressed: busy ? null : () => execute(widget.onGuest),
-    );
-    final accounts = <Widget>[
-      OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-        onPressed: busy || !online ? null : () => execute(googleLogin),
-        icon: Text('G', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700,
-          color: online ? googleBlue : null)),
-        label: const Text('Continuar con Google'),
-      ),
-      OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-        onPressed: busy || !online ? null : () => emailLogin(context),
-        icon: const Icon(Icons.mail_outline),
-        label: const Text('Entrar o registrarme con correo'),
-      ),
-    ];
-    final access = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('¡Bienvenido!', style: theme.textTheme.headlineMedium),
-        const SizedBox(height: 6),
-        Text('Empieza a vender en este equipo. No necesitas internet ni crear una cuenta.',
-          style: muted),
-        const SizedBox(height: 22),
-        guest,
-        const SizedBox(height: 18),
-        Row(children: [
-          const Expanded(child: Divider()),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text('o usa una cuenta', style: theme.textTheme.bodySmall
-              ?.copyWith(color: colors.onSurfaceVariant))),
-          const Expanded(child: Divider()),
-        ]),
-        const SizedBox(height: 14),
-        for (final button in accounts)
-          Padding(padding: const EdgeInsets.only(bottom: 10), child: button),
-        if (!online) Text('Las cuentas en la nube no están disponibles en esta versión.',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-        if (error != null) Padding(padding: const EdgeInsets.only(top: 10),
-          child: Text(error!, style: TextStyle(color: colors.error))),
-        if (busy) const Padding(padding: EdgeInsets.only(top: 12),
-          child: LinearProgressIndicator()),
-        const SizedBox(height: 14),
-        Text('Tus datos se guardan solo en este equipo. Exporta una copia desde Ajustes con frecuencia.',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-      ],
-    );
-    final c = RegisterColors.of(context);
-    Widget sample(String name, String price) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(children: [
-        Expanded(child: Text(name)),
-        const SizedBox(width: 12),
-        Text(price, style: displayType(15, height: 1.3)),
-      ]),
-    );
-    // Muestra decorativa de una venta; no son datos del negocio.
-    final ticket = ExcludeSemantics(child: Transform.rotate(angle: -.035,
-      child: SizedBox(width: 290, child: TicketCard(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min, children: [
-            Text('Tu primera venta', style: theme.textTheme.titleLarge),
-            const TicketDivider(),
-            sample('2 × Café tostado', 'S/ 37.00'),
-            sample('6 × Leche evaporada', 'S/ 25.20'),
-            sample('1 × Galletas soda', 'S/ 1.50'),
-            const TicketDivider(),
-            Row(children: [
-              const Expanded(child: Text('Total')),
-              Text('S/ 63.70', style: displayType(26, height: 1.2)),
-            ]),
-          ])))));
-    Widget logo(double size) => Row(mainAxisSize: MainAxisSize.min, children: [
-      CajazoMark(size: size),
-      const SizedBox(width: 12),
-      Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Cajazo', style: displayType(24, color: c.onInk, height: 1.2)),
-        Text('Un producto de NURIA', style: TextStyle(fontSize: 12, color: c.muted)),
+    final muted = theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant);
+    final size = MediaQuery.sizeOf(context);
+    final roomy = size.width >= 600;
+    final top = MediaQuery.paddingOf(context).top;
+    final awning = top + (size.height * .36).clamp(130.0, 330.0);
+    final still = MediaQuery.disableAnimationsOf(context);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+      child: Scaffold(body: CustomScrollView(slivers: [
+        // La tienda abre: el toldo baja una sola vez al entrar.
+        SliverToBoxAdapter(child: ExcludeSemantics(child: SizedBox(
+          height: awning, width: double.infinity,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: still ? 1 : .45, end: 1),
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeOutCubic,
+            builder: (_, open, _) => CustomPaint(painter: _StoreAwning(
+              shape: AwningShape.of(context), cornice: cs.onPrimaryFixed,
+              corniceHeight: top + 10, open: open)))))),
+        SliverFillRemaining(hasScrollBody: false, child: SafeArea(top: false,
+          child: Center(child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Padding(padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Spacer(),
+                Text('Cajazo', textAlign: TextAlign.center,
+                  style: displayType(62, color: cs.onSurface, height: 1.05)),
+                const SizedBox(height: 10),
+                Text('Vende, cobra y controla tu stock.', textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontSize: 17, color: cs.onSurfaceVariant)),
+                const SizedBox(height: 32),
+                // En celular el botón queda al alcance del pulgar.
+                if (!roomy) const Spacer(),
+                ChargeButton(label: online ? 'Empezar sin cuenta' : 'Empezar a vender',
+                  onPressed: busy ? null : () => execute(widget.onGuest)),
+                // Sin nube no se muestran botones que no harían nada.
+                if (online) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                    onPressed: busy ? null : () => execute(googleLogin),
+                    icon: const Text('G', style: TextStyle(fontSize: 19,
+                      fontWeight: FontWeight.w700, color: googleBlue)),
+                    label: const Text('Continuar con Google')),
+                  TextButton(onPressed: busy ? null : () => emailLogin(context),
+                    child: const Text('Usar mi correo')),
+                ],
+                if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
+                  child: Text(error!, textAlign: TextAlign.center,
+                    style: TextStyle(color: cs.error))),
+                const SizedBox(height: 16),
+                Text(online ? 'Sin cuenta, tus datos quedan solo en este equipo.'
+                    : 'Sin registro y sin Internet. Tus datos quedan en este equipo.',
+                  textAlign: TextAlign.center, style: muted),
+                if (roomy) const Spacer(),
+              ])))))),
       ])),
-    ]);
-    return Scaffold(
-      body: LayoutBuilder(builder: (_, b) {
-        if (b.maxWidth >= 860) {
-          return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(child: Material(color: c.ink, child: SafeArea(right: false,
-              child: Center(child: SingleChildScrollView(
-                padding: const EdgeInsets.all(48),
-                child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    logo(44),
-                    const SizedBox(height: 40),
-                    Text('Tu negocio, a tu ritmo.',
-                      style: displayType(46, color: c.onInk, height: 1.08)),
-                    const SizedBox(height: 14),
-                    Text('Cobra, controla tu stock y cuadra tu caja, con o sin internet.',
-                      style: TextStyle(fontSize: 16, height: 1.5, color: c.muted)),
-                    const SizedBox(height: 40),
-                    Align(child: ticket),
-                  ])),
-              ))))),
-            Expanded(child: SafeArea(left: false, child: Center(child: SingleChildScrollView(
-              padding: const EdgeInsets.all(40),
-              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420),
-                child: access))))),
-          ]);
-        }
-        return SingleChildScrollView(child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Material(color: c.ink, child: SafeArea(bottom: false, child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                logo(40),
-                const SizedBox(height: 22),
-                Text('Tu negocio, a tu ritmo.',
-                  style: displayType(32, color: c.onInk, height: 1.12)),
-              ])))),
-            SafeArea(top: false, child: Center(child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Padding(padding: const EdgeInsets.all(20), child: access)))),
-          ]));
-      }),
     );
   }
+}
+
+/// El toldo de la tienda en grande: franjas, borde y flecos.
+class _StoreAwning extends CustomPainter {
+  final AwningShape shape;
+  final Color cornice;
+  final double corniceHeight, open;
+  const _StoreAwning({required this.shape, required this.cornice,
+    required this.corniceHeight, required this.open});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Empieza y termina en el color principal, sea cual sea el ancho.
+    final n = (size.width / 176).round().clamp(2, 20) * 4 + 1;
+    final w = size.width / n;
+    final drop = (w * .55).clamp(10.0, 26.0);
+    final bottom = corniceHeight + (size.height - corniceHeight) * open - drop;
+    final fold = bottom - drop * 1.3;
+    final line = Paint()
+      ..color = shape.line
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    for (var i = 0; i < n; i++) {
+      final x = w * i;
+      final strip = Path()
+        ..moveTo(x, 0)
+        ..lineTo(x, bottom)
+        ..arcToPoint(Offset(x + w, bottom),
+          radius: Radius.elliptical(w / 2, drop), clockwise: false)
+        ..lineTo(x + w, 0)
+        ..close();
+      final color = i.isOdd ? Colors.white : i % 4 == 0 ? shape.bright : shape.deep;
+      canvas.drawPath(strip, Paint()..color = color);
+      if (i.isOdd) canvas.drawPath(strip, line);
+    }
+    // El doblez separa la tela del faldón.
+    canvas.drawRect(Rect.fromLTWH(0, fold, size.width, 3),
+      Paint()..color = cornice.withValues(alpha: .16));
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, corniceHeight), Paint()..color = cornice);
+  }
+
+  @override
+  bool shouldRepaint(_StoreAwning old) => old.open != open || old.shape != shape ||
+      old.cornice != cornice || old.corniceHeight != corniceHeight;
 }
 
 /// Personaje gráfico ligero de bienvenida.

@@ -2,7 +2,7 @@
 
 Punto de venta para bodegas y pequeños negocios, hecho en Flutter. Un producto de **NURIA**.
 
-Versión **1.24.0+34** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
+Versión **1.25.0+35** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
 
 **Contenido**
 
@@ -55,7 +55,7 @@ Los datos se pierden de vista, o se borran, si haces esto:
 | Acción | Qué pasa |
 | --- | --- |
 | Desinstalar la app | Android borra los datos guardados. |
-| Cambiar el identificador `com.pospro.pos_pro.mejoras` | Android la toma como otra app, sin tus datos. |
+| Cambiar el identificador `com.runia.cajazo` | Android la toma como otra app, sin tus datos. |
 | Cambiar la clave de firma | No se puede instalar encima de la versión anterior. |
 | Cambiar el dominio, puerto o protocolo de la web | El navegador abre una base vacía. La anterior sigue en la dirección antigua. |
 
@@ -72,6 +72,10 @@ flutter build apk --release --split-per-abi
 ```
 
 Sin la clave, el APK sale sin firmar. Guarda una copia del `.jks`: sin él no podrás actualizar la app ya instalada. No lo compartas ni lo subas a un repositorio.
+
+### Google Play
+
+Con la clave lista, `bash tool/celular.sh tienda` genera el `.aab` que se sube a Play Console. En `tienda/` están el ícono, el gráfico, los textos y la política de privacidad. Cada subida necesita un número mayor después del `+` en `pubspec.yaml`.
 
 ### Web
 
@@ -279,6 +283,8 @@ El entorno donde se preparó esta entrega no tiene Flutter. Se revisaron la estr
 
 | Versión | Cambios principales |
 | --- | --- |
+| **1.25** | Pantalla de inicio nueva e ID `com.runia.cajazo` para Google Play. |
+| **1.24** | Escáner y cambios de pantalla más rápidos. |
 | **1.23** | Escáner con cámara, lista y total en una sola pantalla. Barra celeste con letras blancas y toldo de tres colores. |
 | **1.22** | Diseño Toldo, colores nuevos, logo e íconos. La tablet conserva el formato del celular. |
 | **1.21** | Sonidos, animaciones al vender y calendario de rango en ventana. |
@@ -316,6 +322,7 @@ bash tool/celular.sh debug -d R5CN20KZNHK        # abrir en el celular
 bash tool/celular.sh limpiar -d R5CN20KZNHK      # borrar lo compilado y abrir
 bash tool/celular.sh perfil -d R5CN20KZNHK       # medir el consumo real
 bash tool/celular.sh apk                         # APK final de 64 bits
+bash tool/celular.sh tienda                      # archivo .aab para Google Play
 ```
 
 ### Publicar

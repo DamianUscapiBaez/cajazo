@@ -99,8 +99,9 @@ void main() {
     final store = Shop();
     await tester.pumpWidget(PosProApp(store: store, showWelcome: true));
     await tester.pumpAndSettle();
-    expect(find.text('Continuar con Google'), findsOneWidget);
-    final guest = find.text('Continuar como invitado');
+    // Sin nube configurada no se ofrecen cuentas.
+    expect(find.text('Continuar con Google'), findsNothing);
+    final guest = find.text('Empezar a vender');
     await tester.ensureVisible(guest);
     await tester.tap(guest);
     await tester.pumpAndSettle();
