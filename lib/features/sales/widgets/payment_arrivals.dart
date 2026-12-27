@@ -4,61 +4,65 @@ import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/services/payments/payment_notices.dart';
 
-/// Pagos que llegaron para un método: el elegido, los que calzan con el monto o
-/// uno nuevo con otro monto.
+import 'pending_payments.dart';
+
+/// Todos los pagos que llegaron para un método. Nunca elige solo: dos personas
+/// pueden pagar a la vez, así que quien cobra dice cuál es de este cliente.
 class PaymentArrivals extends StatelessWidget {
-  final String method;
   final int due;
   final PaymentNotice? picked;
-  final List<PaymentNotice> matches, others;
+  final List<PaymentNotice> payments;
   final ValueChanged<PaymentNotice>? onPick;
   final VoidCallback? onUndo;
-  const PaymentArrivals({super.key, required this.method, required this.due, this.picked,
-    this.matches = const [], this.others = const [], this.onPick, this.onUndo});
+  const PaymentArrivals({super.key, required this.due, this.picked,
+    this.payments = const [], this.onPick, this.onUndo});
 
-  String _detail(PaymentNotice p) {
-    final minutes = DateTime.now().difference(p.at).inMinutes;
-    return [
-      minutes < 1 ? 'Hace un momento' : 'Hace $minutes min',
-      if (p.code.isNotEmpty) 'código ${p.code}',
-    ].join(', ');
+  String _when(PaymentNotice p) => [
+    paymentAge(p), if (p.code.isNotEmpty) 'código ${p.code}',
+  ].join(', ');
+
+  Widget _row(BuildContext context, PaymentNotice p, {required bool strong,
+      required IconData icon, required String note, Widget? action}) {
+    final c = Theme.of(context).colorScheme;
+    final ink = strong ? c.onPrimaryContainer : c.onSurface;
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      constraints: const BoxConstraints(minHeight: 64),
+      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppRadius.md),
+        color: strong ? c.primaryContainer : c.surfaceContainerHigh),
+      child: Row(children: [
+        Icon(icon, color: ink),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(paymentTitle(p), style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
+          Text(note, style: TextStyle(color: ink)),
+        ])),
+        if (action != null) action,
+      ]));
   }
-
-  String _title(PaymentNotice p) =>
-      'Llegó ${money(p.cents)}${p.sender.isEmpty ? '' : ' de ${p.sender}'}';
-
-  Widget _box(BuildContext context, PaymentNotice p, Color fill, Color ink,
-      {required IconData icon, String? note, Widget? action}) => Container(
-    margin: const EdgeInsets.only(top: 12),
-    padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-    decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(AppRadius.md)),
-    child: Row(children: [
-      Icon(icon, color: ink),
-      const SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(_title(p), style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
-        Text(note ?? _detail(p), style: TextStyle(color: ink)),
-      ])),
-      if (action != null) action,
-    ]));
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
     final done = picked;
     if (done != null) {
-      return _box(context, done, c.primaryContainer, c.onPrimaryContainer,
-        icon: Icons.check_circle_rounded,
-        action: TextButton(onPressed: onUndo, child: const Text('No es este')));
+      final extra = done.cents - due;
+      return _row(context, done, strong: true, icon: Icons.check_circle_rounded,
+        note: extra > 0 ? 'Dale ${money(extra)} de vuelto en efectivo.' : _when(done),
+        action: TextButton(onPressed: onUndo, child: const Text('Cambiar')));
     }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (final p in matches.take(3))
-        _box(context, p, c.surfaceContainerHigh, c.onSurface, icon: Icons.payments_outlined,
-          action: TextButton(onPressed: onPick == null ? null : () => onPick!(p),
-            child: const Text('Es este'))),
-      if (matches.isEmpty) for (final p in others.take(1))
-        _box(context, p, c.errorContainer, c.onErrorContainer, icon: Icons.info_outline,
-          note: 'Esperabas ${money(due)} por $method.'),
-    ]);
+    if (payments.isEmpty) return const SizedBox.shrink();
+    return Padding(padding: const EdgeInsets.only(top: 16), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('¿Cuál es el pago de este cliente?', style: Theme.of(context).textTheme.titleSmall),
+      for (final p in payments.take(6))
+        _row(context, p, strong: p.cents == due, icon: Icons.payments_outlined,
+          note: p.cents == due ? _when(p)
+              : p.cents > due ? '${money(p.cents - due)} de más. ${_when(p)}'
+              : 'Faltan ${money(due - p.cents)}. ${_when(p)}',
+          action: p.cents < due ? null : TextButton(
+            onPressed: onPick == null ? null : () => onPick!(p),
+            child: Text(p.cents == due ? 'Es este' : 'Dar vuelto'))),
+    ]));
   }
 }

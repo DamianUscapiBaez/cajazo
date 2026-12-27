@@ -27,11 +27,14 @@ class PaymentNotice {
   }
 }
 
-/// Pagos de [app] por ese importe, del más nuevo al más antiguo.
-List<PaymentNotice> matchingPayments(List<PaymentNotice> all, String app, int cents,
+/// Pagos de [app]: primero los del importe exacto, de todo el día, y luego los
+/// de otro importe que acaban de llegar.
+List<PaymentNotice> paymentsFor(List<PaymentNotice> all, String app, int due,
     {Set<String> except = const {}}) =>
-  all.where((p) => p.app == app && p.cents == cents && !except.contains(p.id)).toList()
-    ..sort((a, b) => b.at.compareTo(a.at));
+  all.where((p) => p.app == app && !except.contains(p.id) && (p.cents == due ||
+      DateTime.now().difference(p.at) < const Duration(minutes: 15))).toList()
+    ..sort((a, b) => (a.cents == due) != (b.cents == due)
+        ? (a.cents == due ? -1 : 1) : b.at.compareTo(a.at));
 
 typedef PaymentStatus = ({bool available, bool granted, bool sharing, String unread});
 
@@ -59,9 +62,12 @@ abstract final class PaymentNotices {
   static Future<void> openSettings() => _call<void>('settings');
   static Future<void> openAppDetails() => _call<void>('details');
 
-  /// Pagos sin usar de los últimos 15 minutos, sin repetir.
+  /// La pantalla de cobro ya muestra los pagos: no hace falta otro aviso.
+  static bool checkoutOpen = false;
+
+  /// Pagos sin usar de las últimas 24 horas, sin repetir.
   static Future<List<PaymentNotice>> recent() async {
-    final since = DateTime.now().subtract(const Duration(minutes: 15));
+    final since = DateTime.now().subtract(const Duration(hours: 24));
     final found = <String, PaymentNotice>{};
     void add(List rows) {
       for (final row in rows.whereType<Map>()) {
@@ -73,7 +79,7 @@ abstract final class PaymentNotices {
       try {
         add(await cloud!.from('pos_payments').select().eq('used', false)
             .gte('paid_at', since.toUtc().toIso8601String())
-            .limit(50).timeout(const Duration(seconds: 8)));
+            .order('paid_at', ascending: false).limit(60).timeout(const Duration(seconds: 8)));
       } catch (e) {
         // Falta ejecutar el SQL: no insiste hasta volver a abrir la app.
         if ('$e'.contains('PGRST205') || '$e'.contains('42P01')) _remote = false;
@@ -90,7 +96,7 @@ abstract final class PaymentNotices {
     if (cloudUser == null || !_remote) return;
     try {
       await cloud!.rpc('use_payments', params: {'p_ids': ids});
-    } catch (_) { /* Vence solo a los 15 minutos. */ }
+    } catch (_) { /* Deja de salir en un día. */ }
   }
 
   /// Este celular empieza a mandar sus pagos a la cuenta. La llave solo sirve

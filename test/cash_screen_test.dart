@@ -48,8 +48,10 @@ void main() {
     final counted = find.widgetWithText(TextField, 'Efectivo contado');
     await tester.ensureVisible(counted);
     await tester.enterText(counted, '25');
+    await tester.pumpAndSettle(); // El botón se activa al redibujar.
     final close = find.widgetWithText(FilledButton, 'Cerrar caja');
     await tester.ensureVisible(close);
+    await tester.pumpAndSettle();
     await tester.tap(close);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Confirmar cierre'));

@@ -31,7 +31,7 @@ void main() {
     expect(second, isNot(first));
     expect(s.product(first), same(s.product('001')));
     expect(s.product(second), isNull);
-    expect(s.names('variantTypes'), contains('Talla'));
+    expect(s.names('variantTypes'), contains('Tamaño'));
     expect(s.names('productColors'), contains('Azul'));
   });
   test(

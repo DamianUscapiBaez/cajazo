@@ -8,6 +8,7 @@ import 'package:pos_pro/app/app_layout.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/app/widgets/mobile_navbar.dart';
 import 'package:pos_pro/data/classification_repository.dart';
+import 'package:pos_pro/data/store.dart' show date;
 import 'package:pos_pro/features/account/widgets/account.dart';
 import 'package:pos_pro/features/barcodes/screens/barcode_center.dart';
 import 'package:pos_pro/features/brands/screens/brands_screen.dart';
@@ -27,11 +28,13 @@ import 'package:pos_pro/features/products/services/scanner_actions.dart';
 import 'package:pos_pro/features/reports/screens/reports.dart';
 import 'package:pos_pro/features/sales/screens/sales.dart';
 import 'package:pos_pro/features/sales/screens/sales_history.dart';
+import 'package:pos_pro/features/sales/widgets/pending_payments.dart';
 import 'package:pos_pro/features/settings/screens/settings.dart';
 import 'package:pos_pro/features/shipping/screens/shipping_labels.dart';
 import 'package:pos_pro/features/units/screens/units_screen.dart';
 import 'package:pos_pro/features/variants/screens/variants_screen.dart';
 import 'package:pos_pro/services/notifications/stock_alerts.dart';
+import 'package:pos_pro/services/payments/payment_watch.dart';
 import 'package:pos_pro/services/photos/photo_queue.dart';
 import 'package:pos_pro/services/sounds/sounds.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart';
@@ -94,10 +97,21 @@ class _Home extends WorkspaceState
     live.start();
     _stock; // Lo que ya estaba bajo al abrir no se vuelve a avisar.
     _planCopy();
+    unawaited(_payments.start());
     if (cloud != null) _updateTimer = Timer(const Duration(seconds: 4), _lookForUpdate);
   }
 
   Timer? _updateTimer;
+
+  /// Yape y Plin que llegan mientras se usa cualquier otra pantalla.
+  late final _payments = PaymentWatch((fresh) {
+    if (!mounted) return;
+    Sounds.play(AppSound.scan);
+    showNotice(context, arrivalMessage(fresh), tone: NoticeTone.success,
+      action: SnackBarAction(label: 'Ver', onPressed: () {
+        if (mounted) unawaited(showPendingPayments(context, _payments));
+      }));
+  })..addListener(() { if (mounted) setState(() {}); });
 
   /// Una vez al día y nunca en medio de una venta.
   Future<void> _lookForUpdate() async {
@@ -170,8 +184,10 @@ class _Home extends WorkspaceState
     _priority();
     if (foreground) {
       unawaited(live.flush());
+      unawaited(_payments.start());
       _planCopy();
     } else if (state == AppLifecycleState.paused) {
+      _payments.stop();
       // Al salir de la app se guarda lo último, sin esperar el intervalo completo.
       unawaited(_copyNow(const Duration(minutes: 1)));
     }
@@ -182,6 +198,7 @@ class _Home extends WorkspaceState
     WidgetsBinding.instance.removeObserver(this);
     _copyTimer?.cancel();
     _updateTimer?.cancel();
+    _payments.dispose();
     photos.dispose();
     live.dispose();
     super.dispose();
@@ -280,7 +297,10 @@ class _Home extends WorkspaceState
     11 => reports(),
     12 => catalog(),
     13 => settings(),
-    14 => products(alert: true),
+    14 => Column(children: [
+      PendingPaymentsTile(watch: _payments),
+      Expanded(child: products(alert: true)),
+    ]),
     15 => quotesPage(),
     16 => debtsPage(),
     17 => studioPage(),
@@ -350,7 +370,7 @@ class _Home extends WorkspaceState
     final wide = AppLayout.desk(context);
     final full = AppLayout.desk(context, 1180);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final count = s.alerts.length;
+    final count = s.alerts.length + _payments.pending.length;
     final companyMap = s.data['company'] as Map?;
     final companyName = '${companyMap?['name'] ?? ''}'.trim();
 

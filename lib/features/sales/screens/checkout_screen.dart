@@ -63,7 +63,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   // Avisos de Yape y Plin: los que hay, los ya vistos y el elegido por método.
   List<PaymentNotice> arrived = const [];
   Set<String>? _seen;
-  final _fresh = <String>{}, _rejected = <String>{};
   final _picked = <String, PaymentNotice>{};
   Timer? _watch;
   bool _asking = false, _qrOpen = false;
@@ -97,9 +96,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Iterable<String> get _digital => payments.keys.where((m) => !cashMethod(m));
   PaymentNotice? pickedFor(String m) {
     final p = _picked[m];
-    return p != null && p.cents == payments[m] ? p : null;
+    final due = payments[m];
+    return p != null && due != null && p.cents >= due ? p : null;
   }
-  /// Comprobado a mano, o cada pago digital con su aviso.
+  /// Vuelto en efectivo de quien pagó de más con Yape o Plin.
+  Map<String, int> get overpaid => {
+    for (final m in payments.keys)
+      if ((pickedFor(m)?.cents ?? 0) > payments[m]!) m: pickedFor(m)!.cents - payments[m]!,
+  };
+  int get cashBack => overpaid.values.fold(0, (a, b) => a + b);
+  /// Comprobado a mano, o cada pago digital con su aviso elegido.
   bool get confirmed => verified ||
       (hasDigital && _digital.every((m) => pickedFor(m) != null));
   bool get valid => reduction != null && boxes.contains(box) &&
@@ -110,11 +116,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       (method != 'Mixto' || payments.length >= 2) &&
       (cashDue == 0 || (cashInput(received.text) ?? -1) >= cashDue) &&
       (missing == 0 || fund == missing) &&
+      (widget.shop.session(box) == null || cashBack <= inBox) &&
       (!hasDigital || confirmed || proof.isNotEmpty));
 
   @override
   void initState() {
     super.initState();
+    PaymentNotices.checkoutOpen = !widget.credit;
     if (!widget.credit) _watch = Timer.periodic(const Duration(seconds: 3), (_) => _look());
   }
 
@@ -126,45 +134,45 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final found = await widget.arrivals();
       if (!mounted) return;
       final ids = {for (final p in found) p.id};
-      // Lo que ya estaba al empezar se muestra, pero no se elige solo.
-      if (_seen != null) _fresh.addAll(ids.difference(_seen!));
+      final fresh = _seen == null ? <String>{} : ids.difference(_seen!);
       _seen = {...?_seen, ...ids};
       if (found.isEmpty && arrived.isEmpty) return;
       setState(() => arrived = found);
-      for (final m in payments.keys.where(qrProvider).toList()) {
-        if (pickedFor(m) != null) continue;
-        final options = matches(m);
-        if (options.length == 1 && _fresh.contains(options.first.id)) _pick(m, options.first);
+      // Suena y cierra el QR para que se vea quién pagó.
+      final news = payments.keys.where(qrProvider).any((m) => pickedFor(m) == null &&
+          paymentsOf(m).any((p) => fresh.contains(p.id)));
+      if (news) {
+        Sounds.play(AppSound.scan);
+        if (_qrOpen) Navigator.pop(context);
       }
     } finally {
       _asking = false;
     }
   }
 
-  List<PaymentNotice> matches(String m) => matchingPayments(arrived, provider(m), payments[m] ?? 0,
-    except: {..._rejected, for (final e in _picked.entries) if (e.key != m) e.value.id});
+  List<PaymentNotice> paymentsOf(String m) => paymentsFor(arrived, provider(m), payments[m] ?? 0,
+    except: {for (final e in _picked.entries) if (e.key != m) e.value.id});
 
   void _pick(String m, PaymentNotice p) {
+    final extra = p.cents - (payments[m] ?? 0);
+    if (widget.shop.session(box) != null && extra + cashBack > inBox) {
+      showNotice(context, 'En la caja hay ${money(inBox)}: no alcanza para ${money(extra)} de '
+          'vuelto. Devuélvelo por $m y marca que comprobaste el pago.', tone: NoticeTone.error);
+      return;
+    }
     setState(() {
       _picked[m] = p;
       final field = codes.putIfAbsent(m, TextEditingController.new);
       if (field.text.isEmpty) field.text = p.code;
     });
-    Sounds.play(AppSound.scan);
-    if (_qrOpen) Navigator.pop(context);
   }
 
-  Widget arrivalsOf(String m) => PaymentArrivals(method: m, due: payments[m] ?? 0,
-    picked: pickedFor(m), matches: matches(m),
-    others: [for (final p in arrived)
-      if (p.app == provider(m) && _fresh.contains(p.id) && !_rejected.contains(p.id) &&
-          p.cents != payments[m]) p],
+  Widget arrivalsOf(String m) => PaymentArrivals(due: payments[m] ?? 0,
+    picked: pickedFor(m), payments: paymentsOf(m),
     onPick: busy ? null : (p) => _pick(m, p),
     onUndo: busy ? null : () => setState(() {
       final p = _picked.remove(m);
-      if (p == null) return;
-      _rejected.add(p.id);
-      if (codes[m]?.text == p.code) codes[m]!.clear();
+      if (p != null && codes[m]?.text == p.code) codes[m]!.clear();
     }));
 
   Future<void> _takeProof(ImageSource source) async {
@@ -211,6 +219,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void dispose() {
     _watch?.cancel();
+    PaymentNotices.checkoutOpen = false;
     discount.dispose(); note.dispose(); received.dispose();
     for (final c in [...parts.values, ...codes.values]) { c.dispose(); }
     super.dispose();
@@ -240,6 +249,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         showNotice(context, 'No hay sencillo para el vuelto. Revisa el efectivo recibido.');
         return;
       }
+      if (cashBack > inBox) {
+        setState(() {});
+        showNotice(context, 'No hay efectivo en la caja para dar ${money(cashBack)} de vuelto.');
+        return;
+      }
       if (!valid || widget.shop.session(box) == null) return;
     }
     if (!mounted) return;
@@ -248,6 +262,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       'discount': reduction!, 'note': note.text, 'payments': payments,
       'received': cashDue > 0 ? cashInput(received.text) : null, 'quote': quote,
       'changeFund': quote ? 0 : missing,
+      'overpaid': quote ? const <String, int>{} : overpaid,
       if (!quote && hasDigital && !confirmed && proof.isNotEmpty) 'proof': proof,
       'references': <String, String>{
         for (final m in payments.keys)

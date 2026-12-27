@@ -2,6 +2,8 @@
 // Selector sin borde permanente. El modal recibe las opciones del módulo.
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/app/theme.dart';
+
 import 'app_input.dart';
 
 export 'option_picker.dart' show selectOption;
@@ -24,8 +26,10 @@ class AppSelect extends StatelessWidget {
   Widget build(BuildContext context) {
     final decoration = cleanInputDecoration(context);
     final fill = decoration.fillColor;
-    final radius = (decoration.border as OutlineInputBorder).borderRadius
-        .resolve(Directionality.of(context));
+    final border = decoration.border;
+    final radius = border is OutlineInputBorder
+        ? border.borderRadius.resolve(Directionality.of(context))
+        : BorderRadius.circular(AppRadius.md);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

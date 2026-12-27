@@ -549,6 +549,17 @@ mixin SalesModule on WorkspaceState {
           discount: number(draft['discount']).round(), note: '${draft['note'] ?? ''}',
           variable: variableProducts, received: draft['received'], selectedLots: selectedLots,
           references: Map<String, String>.from(draft['references'] ?? const {}));
+        // Pagó de más con Yape o Plin: entra lo recibido y sale el vuelto.
+        final extra = Map<String, int>.from(draft['overpaid'] ?? const {});
+        for (final e in extra.entries) {
+          final note = 'Vuelto de la venta #${committedSale!['id']}';
+          s.cashMove(draft['box'], e.value, note, method: e.key, type: 'Ingreso');
+          s.cashMove(draft['box'], -e.value, note, type: 'Egreso');
+          if (committedSale!['received'] == null) {
+            committedSale!['received'] = number(committedSale!['payments'][e.key]).round() + e.value;
+            committedSale!['change'] = e.value;
+          }
+        }
         if (draft['proof'] != null) {
           committedSale!['paymentPending'] = true;
           committedSale!['paymentProof'] = <String, dynamic>{'image': draft['proof']};

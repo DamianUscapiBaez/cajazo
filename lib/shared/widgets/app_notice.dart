@@ -23,10 +23,13 @@ void showNotice(BuildContext context, String text, {NoticeTone? tone, SnackBarAc
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
+      // Solo flotando admite un ancho propio.
+      behavior: SnackBarBehavior.floating,
       // En tablet, web y escritorio no se estira de lado a lado.
       width: MediaQuery.sizeOf(context).width >= 640 ? 460 : null,
       duration: Duration(seconds: kind == NoticeTone.error || action != null ? 5 : 3),
       action: action,
+      persist: false, // Con botón, Flutter lo dejaría fijo tapando la pantalla.
       content: Row(children: [
         Icon(icon, color: color, size: 22),
         const SizedBox(width: 12),
