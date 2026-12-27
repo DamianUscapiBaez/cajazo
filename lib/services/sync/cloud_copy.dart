@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/services/documents/documents.dart';
@@ -25,7 +26,9 @@ class CloudCopyConflict implements Exception {
       'Revísala en Ajustes antes de reemplazarla.';
 }
 
-const _photoBatch = 20;
+/// Archivos privados de cada cuenta, en Supabase Storage: `usuario/huella`.
+const _photoBucket = 'fotos';
+const _photoBatch = 6;
 const _copyEvery = Duration(hours: 2);
 
 /// Toca guardar: el cliente lo aceptó, hay cambios y pasó el intervalo.
@@ -36,14 +39,26 @@ bool cloudCopyDue(Data data, DateTime now) {
   return last == null || now.difference(last) >= _copyEvery || now.isBefore(last);
 }
 
+/// Bytes de una foto guardada como texto, o nulo si no se recupera idéntica.
+Uint8List? _photoBytes(String value) {
+  try {
+    final bytes = base64Decode(value);
+    return base64Encode(bytes) == value ? bytes : null;
+  } on FormatException {
+    return null;
+  }
+}
+
 /// Separa las fotos de los datos. Cada foto se identifica por su contenido:
 /// se sube una sola vez y las copias siguientes pesan muy poco.
-({Data data, Map<String, String> photos}) packCloudCopy(Data source) {
-  final photos = <String, String>{};
+({Data data, Map<String, Uint8List> photos}) packCloudCopy(Data source) {
+  final photos = <String, Uint8List>{};
   dynamic pack(dynamic value) {
     if (value is String && value.length > 4000) {
-      final key = sha256.convert(utf8.encode(value)).toString();
-      photos[key] = value;
+      final bytes = _photoBytes(value);
+      if (bytes == null) return value; // Un texto largo, no una foto.
+      final key = sha256.convert(bytes).toString();
+      photos[key] = bytes;
       return <String, dynamic>{'_cloudPhoto': key};
     }
     if (value is List) return [for (final item in value) pack(item)];
@@ -82,10 +97,31 @@ Iterable<List<T>> _batches<T>(List<T> items) sync* {
 Future<Set<String>> _storedPhotos() async {
   final keys = <String>{};
   while (true) {
-    final rows = await cloud!.from('pos_photos').select('key')
-        .eq('owner', cloudUser!.id).order('key').range(keys.length, keys.length + 999);
-    keys.addAll([for (final row in rows) '${row['key']}']);
-    if (rows.length < 1000) return keys;
+    final files = await cloud!.storage.from(_photoBucket).list(path: cloudUser!.id,
+      searchOptions: SearchOptions(limit: 1000, offset: keys.length));
+    keys.addAll([for (final file in files) file.name]);
+    if (files.length < 1000) return keys;
+  }
+}
+
+/// Una foto que ya no exista no impide recuperar el resto del negocio. Una
+/// falla de Internet sí detiene todo, para no dejar una copia a medias.
+Future<void> _downloadPhoto(String key, Map<String, String> photos) async {
+  try {
+    photos[key] = base64Encode(await cloud!.storage.from(_photoBucket)
+        .download('${cloudUser!.id}/$key'));
+  } on StorageException catch (e) {
+    if (e.statusCode != '404' && !e.message.toLowerCase().contains('not found')) rethrow;
+  }
+}
+
+Future<void> _uploadPhoto(String key, Uint8List bytes) async {
+  try {
+    await cloud!.storage.from(_photoBucket).uploadBinary('${cloudUser!.id}/$key', bytes,
+      fileOptions: const FileOptions(contentType: 'image/jpeg'));
+  } on StorageException catch (e) {
+    // Ya estaba subida: el nombre es la huella de su contenido.
+    if (e.statusCode != '409' && !e.message.toLowerCase().contains('exists')) rethrow;
   }
 }
 
@@ -105,9 +141,9 @@ Future<Data> readCloudCopy(int revision) async {
       .select('version,payload').eq('owner', cloudUser!.id).single();
   final photos = <String, String>{};
   for (final keys in _batches(cloudPhotoKeys(row['payload']).toList())) {
-    final rows = await cloud!.from('pos_photos').select('key,data')
-        .eq('owner', cloudUser!.id).inFilter('key', keys);
-    for (final photo in rows) { photos['${photo['key']}'] = '${photo['data']}'; }
+    await Future.wait([
+      for (final key in keys) _downloadPhoto(key, photos),
+    ]);
   }
   final data = decodeBackup(jsonEncode(unpackCloudCopy(row['payload'], photos)));
   data['revision'] = revision;
@@ -141,17 +177,16 @@ Future<void> saveCloudCopy(Shop shop, {bool replace = false}) async {
   final stored = await _storedPhotos();
   final missing = [for (final key in pack.photos.keys) if (!stored.contains(key)) key];
   for (final keys in _batches(missing)) {
-    await cloud!.from('pos_photos').upsert(
-      [for (final key in keys) {'key': key, 'data': pack.photos[key]}],
-      onConflict: 'owner,key', ignoreDuplicates: true);
+    await Future.wait([for (final key in keys) _uploadPhoto(key, pack.photos[key]!)]);
   }
   final expected = remote?.version ?? 0;
   final saved = await cloud!.rpc('save_pos_backup',
     params: {'p_expected': expected, 'p_payload': pack.data});
   if (saved != true) throw CloudCopyConflict();
   final unused = [for (final key in stored) if (!pack.photos.containsKey(key)) key];
-  for (final keys in _batches(unused)) {
-    await cloud!.from('pos_photos').delete().eq('owner', cloudUser!.id).inFilter('key', keys);
+  if (unused.isNotEmpty) {
+    await cloud!.storage.from(_photoBucket)
+        .remove([for (final key in unused) '${cloudUser!.id}/$key']);
   }
   await shop.commit(() {
     final data = shop.data, current = data['revision'] as int;

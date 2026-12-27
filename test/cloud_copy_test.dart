@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/services/sync/cloud_copy.dart';
@@ -18,13 +20,17 @@ void main() {
   });
 
   test('Las fotos van aparte, sin repetirse, y vuelven a su lugar', () {
+    String photo(int byte) => base64Encode(List.filled(40000, byte));
     final data = initialData()..['products'] = [
-      for (var i = 0; i < 3; i++) {'name': 'P$i', 'image': (i == 2 ? 'b' : 'a') * 50000},
+      for (var i = 0; i < 3; i++)
+        {'name': 'P$i', 'image': photo(i == 2 ? 9 : 5), 'description': 'texto largo ' * 500},
     ];
     final pack = packCloudCopy(data);
     expect(pack.photos.length, 2);
     expect(cloudPhotoKeys(pack.data), pack.photos.keys.toSet());
-    expect('${pack.data}'.length < 10000, true);
-    expect(unpackCloudCopy(pack.data, pack.photos), data);
+    expect(jsonEncode(pack.data).contains(photo(5)), false);
+    expect(unpackCloudCopy(pack.data, {
+      for (final e in pack.photos.entries) e.key: base64Encode(e.value),
+    }), data);
   });
 }
