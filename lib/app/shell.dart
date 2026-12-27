@@ -155,8 +155,8 @@ class _Home extends WorkspaceState
       unawaited(live.flush());
       _planCopy();
     } else if (state == AppLifecycleState.paused) {
-      // Al salir de la app se guarda lo último, sin esperar el intervalo.
-      unawaited(_copyNow(const Duration(seconds: 15)));
+      // Al salir de la app se guarda lo último, sin esperar el intervalo completo.
+      unawaited(_copyNow(const Duration(minutes: 1)));
     }
   }
 
@@ -201,7 +201,8 @@ class _Home extends WorkspaceState
 
   void back() {
     if (busy) return;
-    go(_fromSettings ? 13 : 1);
+    // Kardex se abre desde Inventario y vuelve ahí.
+    go(_fromSettings ? 13 : page == 6 ? 3 : 1);
   }
 
   @override

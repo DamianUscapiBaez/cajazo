@@ -4,9 +4,9 @@ import 'package:pos_pro/app/theme.dart';
 
 /// Navegación móvil única. Los identificadores pertenecen al router del shell.
 class MobileNavbar extends StatelessWidget {
-  /// Solo Venta e Inventario. Historial y Caja usan toda la pantalla, igual
-  /// que Ajustes, y se sale con la flecha de atrás.
-  static const pages = [1, 3];
+  /// Solo el punto de venta. Las demás usan toda la pantalla y se sale con la
+  /// flecha de atrás.
+  static const pages = [1];
   final int page;
   final ValueChanged<int> onNavigate;
   final VoidCallback onScan, onMore;

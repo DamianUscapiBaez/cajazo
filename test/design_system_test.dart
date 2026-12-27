@@ -125,11 +125,11 @@ void main() {
           of: find.byType(MobileNavbar), matching: find.text(name)));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: name);
+        // Usa toda la pantalla y se sale con la flecha.
+        expect(find.byType(MobileNavbar), findsNothing);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
       }
-      // Historial usa toda la pantalla y se sale con la flecha.
-      expect(find.byType(MobileNavbar), findsNothing);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
       expect(find.byType(MobileNavbar), findsOneWidget);
     });
   }

@@ -13,10 +13,20 @@ void main() {
     expect(cloudCopyDue(data, now), true);
     data['cloudCopyAt'] = now.subtract(const Duration(minutes: 2)).toIso8601String();
     expect(cloudCopyDue(data, now), false);
-    data['cloudCopyAt'] = now.subtract(const Duration(minutes: 6)).toIso8601String();
+    data['cloudCopyAt'] = now.subtract(const Duration(minutes: 16)).toIso8601String();
     expect(cloudCopyDue(data, now), true);
     data['cloudCopyRevision'] = 5;
     expect(cloudCopyDue(data, now), false);
+  });
+
+  test('La copia viaja comprimida y se abre igual; las antiguas también', () {
+    final data = initialData()..['products'] = [
+      for (var i = 0; i < 500; i++) {'sku': 'P$i', 'name': 'Azúcar $i', 'price': '2.50'},
+    ];
+    final zipped = zipCloudCopy(data);
+    expect(jsonEncode(unzipCloudCopy(jsonDecode(jsonEncode(zipped)))), jsonEncode(data));
+    expect(jsonEncode(zipped).length, lessThan(jsonEncode(data).length ~/ 2));
+    expect(unzipCloudCopy(data), same(data));
   });
 
   test('Las fotos van aparte, sin repetirse, y vuelven a su lugar', () {

@@ -8,8 +8,13 @@ const cloudUrl = String.fromEnvironment('SUPABASE_URL');
 const cloudKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 // La primera versión de Google Play puede ser local; el código de nube se
 // conserva y se habilita explícitamente cuando la infraestructura esté lista.
-/// Cliente web de Google. Con él, Android entra sin abrir el navegador.
-const googleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+const _googleWebDefine = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+
+/// Cliente web de Google. Con él, Android entra sin abrir el navegador. Es un
+/// dato público: si nube.json lo trae vacío se usa el del proyecto de Cajazo.
+const googleWebClientId = _googleWebDefine != '' ? _googleWebDefine
+    : cloudUrl == 'https://usbrfjmeiwymjykuhodk.supabase.co'
+    ? '620338777624-l9omlsatu4f5b0e3d804c1r0udk5tesr.apps.googleusercontent.com' : '';
 const playRelease = bool.fromEnvironment('CAJAZO_PLAY_RELEASE');
 const playCloud = bool.fromEnvironment('CAJAZO_PLAY_CLOUD');
 bool get cloudConfigured =>
@@ -55,7 +60,13 @@ Future<void> googleLogin() async {
   try {
     token = (await google.authenticate()).authentication.idToken;
   } on GoogleSignInException catch (e) {
-    // Android también responde "cancelado" cuando falta la huella SHA-1.
+    // Android también responde "cancelado" cuando la huella SHA-1 de esta
+    // instalación no está registrada en Google (bash tool/google.sh la muestra).
+    final detail = e.description ?? '';
+    if (detail.contains('[16]') || detail.contains('28444') ||
+        e.code == GoogleSignInExceptionCode.clientConfigurationError) {
+      throw StateError('Google todavía no reconoce esta instalación (falta su huella SHA-1).');
+    }
     if (e.code == GoogleSignInExceptionCode.canceled) {
       throw StateError('No se completó el ingreso con Google. Inténtalo de nuevo.');
     }

@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:archive/archive.dart' show GZipDecoder, GZipEncoder;
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -29,7 +30,7 @@ class CloudCopyConflict implements Exception {
 /// Archivos privados de cada cuenta, en Supabase Storage: `usuario/huella`.
 const _photoBucket = 'fotos';
 const _photoBatch = 6;
-const cloudCopyEvery = Duration(minutes: 5);
+const cloudCopyEvery = Duration(minutes: 15);
 
 /// El cliente aceptó la copia y hay cambios que todavía no están en su cuenta.
 bool cloudCopyPending(Data data) => data['cloudCopy'] == true &&
@@ -72,6 +73,26 @@ Uint8List? _photoBytes(String value) {
   }
   final data = pack(source) as Data;
   return (data: data, photos: photos);
+}
+
+/// Comprime lo que se sube: un año de ventas pesa unas seis veces menos. El
+/// nombre y el equipo quedan a la vista para reconocer la copia sin bajarla.
+Data zipCloudCopy(Data data) => {
+  'company': {'name': (data['company'] as Map?)?['name']},
+  'cloudDevice': data['cloudDevice'],
+  'gzip': base64Encode(GZipEncoder().encodeBytes(utf8.encode(jsonEncode(data)))),
+};
+
+/// Abre una copia comprimida. Las anteriores, sin comprimir, pasan igual.
+dynamic unzipCloudCopy(dynamic payload) => switch (payload) {
+  {'gzip': String text} =>
+    jsonDecode(utf8.decode(GZipDecoder().decodeBytes(base64Decode(text)))),
+  _ => payload,
+};
+
+({Data payload, Map<String, Uint8List> photos}) _prepare(Data source) {
+  final pack = packCloudCopy(source);
+  return (payload: zipCloudCopy(pack.data), photos: pack.photos);
 }
 
 /// Claves de las fotos que necesita una copia.
@@ -142,13 +163,14 @@ Future<CloudCopy?> findCloudCopy() async {
 Future<Data> readCloudCopy(int revision) async {
   final row = await cloud!.from('pos_backups')
       .select('version,payload').eq('owner', cloudUser!.id).single();
+  final payload = await compute(unzipCloudCopy, row['payload']);
   final photos = <String, String>{};
-  for (final keys in _batches(cloudPhotoKeys(row['payload']).toList())) {
+  for (final keys in _batches(cloudPhotoKeys(payload).toList())) {
     await Future.wait([
       for (final key in keys) _downloadPhoto(key, photos),
     ]);
   }
-  final data = decodeBackup(jsonEncode(unpackCloudCopy(row['payload'], photos)));
+  final data = decodeBackup(jsonEncode(unpackCloudCopy(payload, photos)));
   data['revision'] = revision;
   data['realtimeEnabled'] = false;
   data['businessReady'] = true;
@@ -175,7 +197,7 @@ Future<void> saveCloudCopy(Shop shop, {bool replace = false}) async {
       remote.version == shop.data['cloudCopyVersion'];
   if (!mine && !replace) throw CloudCopyConflict();
   final revision = shop.data['revision'] as int;
-  final pack = await compute(packCloudCopy, shop.data);
+  final pack = await compute(_prepare, shop.data);
   // Primero las fotos nuevas; así una copia nunca apunta a una que falte.
   final stored = await _storedPhotos();
   final missing = [for (final key in pack.photos.keys) if (!stored.contains(key)) key];
@@ -184,7 +206,7 @@ Future<void> saveCloudCopy(Shop shop, {bool replace = false}) async {
   }
   final expected = remote?.version ?? 0;
   final saved = await cloud!.rpc('save_pos_backup',
-    params: {'p_expected': expected, 'p_payload': pack.data});
+    params: {'p_expected': expected, 'p_payload': pack.payload});
   if (saved != true) throw CloudCopyConflict();
   final unused = [for (final key in stored) if (!pack.photos.containsKey(key)) key];
   if (unused.isNotEmpty) {
