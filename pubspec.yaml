@@ -1,7 +1,7 @@
 name: pos_pro
 description: Cajazo, punto de venta para Android y web
 publish_to: none
-version: 1.36.0+66
+version: 1.36.1+67
 environment:
   sdk: ^3.14.3
 dependencies:

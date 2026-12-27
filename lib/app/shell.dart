@@ -104,7 +104,7 @@ class _Home extends WorkspaceState
   Timer? _updateTimer;
 
   /// Yape y Plin que llegan mientras se usa cualquier otra pantalla.
-  late final _payments = PaymentWatch((fresh) {
+  late final PaymentWatch _payments = PaymentWatch((fresh) {
     if (!mounted) return;
     Sounds.play(AppSound.scan);
     showNotice(context, arrivalMessage(fresh), tone: NoticeTone.success,
