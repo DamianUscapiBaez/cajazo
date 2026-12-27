@@ -117,7 +117,8 @@ mixin AccountsModule on WorkspaceState {
     if (s.data['cloudCopy'] != true) return 'Apagada. Si pierdes el celular, pierdes tus datos.';
     final last = DateTime.tryParse('${s.data['cloudCopyAt'] ?? ''}');
     return last == null ? 'Se guardará cuando haya Internet.'
-        : 'Última copia: ${cloudCopyDate(last)}.';
+        : 'Última copia: ${cloudCopyDate(last)}.'
+            '${cloudCopyPending(s.data) ? ' Hay cambios por guardar.' : ' Todo guardado.'}';
   }
 
   /// Permite trasladar datos del espacio invitado a la cuenta.

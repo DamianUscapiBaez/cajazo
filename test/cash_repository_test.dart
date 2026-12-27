@@ -92,6 +92,7 @@ void main() {
     final shop = Shop();
     final repo = CashRepository(shop);
     expect(() => repo.open('Caja principal',0,{'Tarjeta':100},''), throwsStateError);
+    expect(() => repo.open('Caja principal', 10000000000, {}, ''), throwsStateError);
     repo.open('Caja principal',100,{},'');
     final turn = shop.session('Caja principal')!;
     expect(() => repo.move('Caja principal',turn,'Retiro','Efectivo',101,'Retiro'), throwsStateError);

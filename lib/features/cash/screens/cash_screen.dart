@@ -112,7 +112,7 @@ class _CashScreenState extends State<CashScreen> {
       final v = fieldFor(m).text.trim();
       if (v.isEmpty) continue;
       final n = cashInput(v);
-      if (n == null) return null;
+      if (n == null || (current == null && n > maxMoney)) return null;
       result[m] = n;
     }
     return result;
@@ -121,7 +121,8 @@ class _CashScreenState extends State<CashScreen> {
   Future<void> open() async {
     final amount = cashInput(cash.text);
     final balances = _digitalValues(null);
-    if (selected == null || amount == null || balances == null) {
+    if (selected == null || amount == null || balances == null ||
+        amount > repo.openingLimit(selected!)) {
       message('Revisa los saldos de apertura.');
       return;
     }
@@ -321,7 +322,8 @@ class _CashScreenState extends State<CashScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _boxPicker(),
         const SizedBox(height: 14),
-        CashMoneyField(controller: cash, label: 'Efectivo inicial', enabled: !busy, onChanged: changed),
+        CashMoneyField(controller: cash, label: 'Efectivo inicial', enabled: !busy,
+          max: selected == null ? maxMoney : repo.openingLimit(selected!), onChanged: changed),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
           ActionChip(label: const Text('Sin efectivo · S/ 0.00'),
@@ -341,7 +343,7 @@ class _CashScreenState extends State<CashScreen> {
             const Text('Se conservarán los saldos que ingresaste. Vuelve a expandir para editarlos.'),
           if (showDigital) for (final m in list) ...[
             const SizedBox(height: 12),
-            CashMoneyField(controller: fieldFor(m), label: 'Saldo inicial de $m',
+            CashMoneyField(controller: fieldFor(m), label: 'Saldo inicial de $m', max: maxMoney,
               enabled: !busy, onChanged: changed),
           ],
         ],
@@ -350,7 +352,8 @@ class _CashScreenState extends State<CashScreen> {
           children: [TextField(controller: note, maxLines: 2, enabled: !busy,
             decoration: const InputDecoration(hintText: 'Escribe una nota'))]),
         const SizedBox(height: 18),
-        FilledButton.icon(onPressed: busy || cashInput(cash.text) == null ||
+        FilledButton.icon(onPressed: busy || selected == null || cashInput(cash.text) == null ||
+            cashInput(cash.text)! > repo.openingLimit(selected!) ||
             _digitalValues(null) == null ? null : open,
           icon: const Icon(Icons.lock_open_rounded), label: const Text('Abrir caja')),
       ]),
@@ -593,7 +596,7 @@ class _CashScreenState extends State<CashScreen> {
           )
 
       ]),
-      body: SafeArea(child: LayoutBuilder(builder: (_, bounds) {
+      body: SafeArea(minimum: const EdgeInsets.only(top: 8), child: LayoutBuilder(builder: (_, bounds) {
         final wide = bounds.maxWidth >= 900 && v != null;
         final left = <Widget>[
           if (selected == null) FilledButton.icon(onPressed: busy ? null : restoreDefaultBox, icon: const Icon(Icons.lock_open_outlined), label: const Text('Restablecer caja principal'))

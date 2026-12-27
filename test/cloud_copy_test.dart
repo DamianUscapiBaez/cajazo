@@ -11,9 +11,9 @@ void main() {
     expect(cloudCopyDue(data, now), false);
     data['cloudCopy'] = true;
     expect(cloudCopyDue(data, now), true);
-    data['cloudCopyAt'] = now.subtract(const Duration(minutes: 30)).toIso8601String();
+    data['cloudCopyAt'] = now.subtract(const Duration(minutes: 2)).toIso8601String();
     expect(cloudCopyDue(data, now), false);
-    data['cloudCopyAt'] = now.subtract(const Duration(hours: 3)).toIso8601String();
+    data['cloudCopyAt'] = now.subtract(const Duration(minutes: 6)).toIso8601String();
     expect(cloudCopyDue(data, now), true);
     data['cloudCopyRevision'] = 5;
     expect(cloudCopyDue(data, now), false);

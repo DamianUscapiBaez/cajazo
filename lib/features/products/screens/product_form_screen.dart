@@ -178,10 +178,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   }) {
     final raw = (text ?? '').trim();
     if (raw.isEmpty) return optional ? null : 'Completa este campo';
-    final pattern = quantity
-        ? r'^\d{1,8}([.,]\d{1,3})?$'
-        : r'^\d{1,8}([.,]\d{1,2})?$';
-    return RegExp(pattern).hasMatch(raw) ? null : 'Ingresa un número válido';
+    if ((quantity ? quantityPattern : moneyPattern).hasMatch(raw)) return null;
+    if (quantity && number(raw) >= 1000000) return 'Máximo 999999';
+    if (!quantity && cents(raw) > maxMoney) return 'Máximo ${money(maxMoney)}';
+    return 'Ingresa un número válido';
   }
 
   Future<void> pickImage(ImageSource source) async {

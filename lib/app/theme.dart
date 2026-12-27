@@ -346,7 +346,11 @@ abstract final class AppTheme {
       appBarTheme: AppBarTheme(
         backgroundColor: fill,
         foregroundColor: Colors.white,
-        systemOverlayStyle: SystemUiOverlayStyle.light,
+        // La franja de gestos de Android toma el color de la app, no negro.
+        systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: scheme.surface,
+          systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark),
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,

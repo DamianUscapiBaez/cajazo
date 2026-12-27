@@ -23,11 +23,13 @@ const amountField = F('amount', 'Importe (S/)', type: 'money');
 /// Valida campos según su tipo antes de aceptar el formulario.
 String? validateField(F f, String v, Data d) {
   if (v.isEmpty) return f.optional ? null : 'Completa este campo';
-  if (f.type == 'money' && !RegExp(r'^\d{1,8}([.,]\d{1,2})?$').hasMatch(v)) {
-    return 'Importe con hasta 2 decimales';
+  if (f.type == 'money') {
+    if (!RegExp(r'^\d{1,8}([.,]\d{1,2})?$').hasMatch(v)) return 'Importe con hasta 2 decimales';
+    // Un abono ya está limitado por la deuda.
+    if (f.key != 'amount' && cents(v) > maxMoney) return 'Máximo ${money(maxMoney)}';
   }
-  if (f.type == 'quantity' && !RegExp(r'^\d{1,8}([.,]\d{1,3})?$').hasMatch(v)) {
-    return 'Usa hasta 3 decimales';
+  if (f.type == 'quantity' && !quantityPattern.hasMatch(v)) {
+    return 'Máximo 999999, con hasta 3 decimales';
   }
   if (f.type == 'email' && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v)) {
     return 'Correo inválido';

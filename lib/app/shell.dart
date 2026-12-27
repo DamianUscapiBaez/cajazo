@@ -113,17 +113,31 @@ class _Home extends WorkspaceState
   void _planCopy() {
     if (cloudUser == null || s.data['cloudCopy'] != true) return;
     _copyTimer?.cancel();
-    _copyTimer = Timer(const Duration(seconds: 20), () async {
-      if (_copying || busy || cloudUser == null || !cloudCopyDue(s.data, DateTime.now())) return;
-      _copying = true;
-      try {
-        await saveCloudCopy(s);
-      } catch (_) {
-        // Se reintenta con el siguiente cambio o al volver a la app.
-      } finally {
-        _copying = false;
-      }
-    });
+    _copyTimer = Timer(const Duration(seconds: 20), () => _copyNow(cloudCopyEvery));
+  }
+
+  /// Guarda lo pendiente si ya pasó [every]. Si no, lo deja programado para
+  /// que ningún cambio espere a que alguien vuelva a tocar la app.
+  Future<void> _copyNow(Duration every) async {
+    if (!mounted || cloudUser == null || !cloudCopyPending(s.data)) return;
+    if (_copying || busy || !cloudCopyDue(s.data, DateTime.now(), every: every)) {
+      _retryCopy();
+      return;
+    }
+    _copying = true;
+    try {
+      await saveCloudCopy(s);
+    } on CloudCopyConflict {
+      return; // Lo decide la persona en Ajustes; insistir no lo resuelve.
+    } catch (_) { /* Sin Internet: se reintenta. */ } finally {
+      _copying = false;
+    }
+    if (mounted && cloudCopyPending(s.data)) _retryCopy();
+  }
+
+  void _retryCopy() {
+    _copyTimer?.cancel();
+    _copyTimer = Timer(const Duration(minutes: 1), () => _copyNow(cloudCopyEvery));
   }
 
   /// Ajusta la prioridad del procesamiento fotográfico según la pantalla activa.
@@ -140,6 +154,9 @@ class _Home extends WorkspaceState
     if (foreground) {
       unawaited(live.flush());
       _planCopy();
+    } else if (state == AppLifecycleState.paused) {
+      // Al salir de la app se guarda lo último, sin esperar el intervalo.
+      unawaited(_copyNow(const Duration(seconds: 15)));
     }
   }
 

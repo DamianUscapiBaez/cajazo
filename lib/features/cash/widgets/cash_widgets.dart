@@ -60,17 +60,23 @@ class CashMoneyField extends StatelessWidget {
   final TextEditingController controller;
   final String label;
   final bool enabled;
+  /// Tope en céntimos. Nulo donde el dinero ya existe y solo se cuenta.
+  final int? max;
   final VoidCallback onChanged;
   const CashMoneyField({super.key, required this.controller, required this.label,
-    required this.onChanged, this.enabled = true});
+    required this.onChanged, this.enabled = true, this.max});
   @override
   Widget build(BuildContext context) {
-    final invalid = controller.text.trim().isNotEmpty && cashInput(controller.text) == null;
+    final amount = cashInput(controller.text);
+    final invalid = controller.text.trim().isNotEmpty && amount == null;
+    final over = max != null && amount != null && amount > max!;
     return TextField(
       controller: controller, enabled: enabled,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       decoration: InputDecoration(labelText: label, prefixText: 'S/ ',
-        hintText: '0.00', errorText: invalid ? 'Importe válido, máximo 2 decimales' : null),
+        hintText: '0.00', errorMaxLines: 2,
+        errorText: over ? 'Máximo ${money(max!)}. Revisa si pusiste ceros de más.'
+            : invalid ? 'Importe válido, máximo 2 decimales' : null),
       onChanged: (_) => onChanged(),
     );
   }

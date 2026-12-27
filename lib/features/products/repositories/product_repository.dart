@@ -42,9 +42,9 @@ class ProductRepository {
     ]) {
       final raw = (value[key] ?? '').toString().trim();
       final pattern = (key == 'min' || key == 'stock')
-          ? r'^\d{1,8}([.,]\d{1,3})?$'
-          : r'^\d{1,8}([.,]\d{1,2})?$';
-      if (!RegExp(pattern).hasMatch(raw)) return 'Revisa el campo $key';
+          ? quantityPattern
+          : moneyPattern;
+      if (!pattern.hasMatch(raw)) return 'Revisa el campo $key';
     }
     if (cents(value['price']) <= 0) return 'El precio debe ser positivo';
     if (value['wholesaleEnabled'] == 'Sí' &&

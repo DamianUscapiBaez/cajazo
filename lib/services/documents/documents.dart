@@ -755,9 +755,7 @@ List<Data> parseProducts(String raw, Shop s) {
         continue;
       }
       final isQty = ['min', 'stock', 'max', 'wholesaleMin'].contains(k);
-      if (!RegExp(
-        isQty ? r'^\d{1,8}([.,]\d{1,3})?$' : r'^\d{1,8}([.,]\d{1,2})?$',
-      ).hasMatch(value))
+      if (!(isQty ? quantityPattern : moneyPattern).hasMatch(value))
         throw FormatException('Número inválido: $k');
     }
     if (cents(p['price']) <= 0 ||

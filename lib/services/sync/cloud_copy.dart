@@ -29,14 +29,17 @@ class CloudCopyConflict implements Exception {
 /// Archivos privados de cada cuenta, en Supabase Storage: `usuario/huella`.
 const _photoBucket = 'fotos';
 const _photoBatch = 6;
-const _copyEvery = Duration(hours: 2);
+const cloudCopyEvery = Duration(minutes: 5);
 
-/// Toca guardar: el cliente lo aceptó, hay cambios y pasó el intervalo.
-bool cloudCopyDue(Data data, DateTime now) {
-  if (data['cloudCopy'] != true) return false;
-  if ((data['revision'] as int? ?? 0) <= (data['cloudCopyRevision'] as int? ?? 0)) return false;
+/// El cliente aceptó la copia y hay cambios que todavía no están en su cuenta.
+bool cloudCopyPending(Data data) => data['cloudCopy'] == true &&
+    (data['revision'] as int? ?? 0) > (data['cloudCopyRevision'] as int? ?? 0);
+
+/// Toca guardar: hay cambios y pasó el intervalo desde la última copia.
+bool cloudCopyDue(Data data, DateTime now, {Duration every = cloudCopyEvery}) {
+  if (!cloudCopyPending(data)) return false;
   final last = DateTime.tryParse('${data['cloudCopyAt'] ?? ''}');
-  return last == null || now.difference(last) >= _copyEvery || now.isBefore(last);
+  return last == null || now.difference(last) >= every || now.isBefore(last);
 }
 
 /// Bytes de una foto guardada como texto, o nulo si no se recupera idéntica.

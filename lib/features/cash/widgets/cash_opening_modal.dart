@@ -38,12 +38,18 @@ class _OpeningEditorState extends State<_OpeningEditor> {
     super.dispose();
   }
 
+  late final limit = widget.repo.openingLimit('${widget.session['box']}');
+  bool within(TextEditingController c, int max) {
+    final value = cashInput(c.text);
+    return value != null && value <= max;
+  }
+
   void changed() => setState(() {});
   @override
   Widget build(BuildContext context) {
     final valid = reason.text.trim().isNotEmpty && (widget.cancel ||
-      (cashInput(cash.text) != null && methods.values.every((c) =>
-        c.text.trim().isEmpty || cashInput(c.text) != null)));
+      (within(cash, limit) && methods.values.every((c) =>
+        c.text.trim().isEmpty || within(c, maxMoney))));
     return SingleChildScrollView(padding: const EdgeInsets.all(24),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(widget.cancel ? 'Anular apertura' : 'Corregir apertura',
@@ -54,10 +60,10 @@ class _OpeningEditorState extends State<_OpeningEditor> {
           : 'Ajusta los fondos iniciales. Los cobros y movimientos ya registrados no cambiarán.'),
         if (!widget.cancel) ...[
           const SizedBox(height: 20),
-          CashMoneyField(controller: cash, label: 'Efectivo inicial', onChanged: changed),
+          CashMoneyField(controller: cash, label: 'Efectivo inicial', max: limit, onChanged: changed),
           for (final e in methods.entries) ...[
             const SizedBox(height: 12),
-            CashMoneyField(controller: e.value, label: 'Saldo inicial de ${e.key} (opcional)', onChanged: changed),
+            CashMoneyField(controller: e.value, label: 'Saldo inicial de ${e.key} (opcional)', max: maxMoney, onChanged: changed),
           ],
         ],
         const SizedBox(height: 16),

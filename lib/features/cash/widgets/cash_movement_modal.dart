@@ -43,7 +43,7 @@ class _CashMovementFormState extends State<_CashMovementForm> {
     final available = widget.repo.shop.expectedMethod(widget.session, method);
     final value = cashInput(amount.text);
     final valid = value != null && value > 0 &&
-      (widget.type == 'Ingreso' || value <= available);
+      (widget.type == 'Ingreso' ? value <= maxMoney : value <= available);
     final t = Theme.of(context);
     return SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -70,7 +70,8 @@ class _CashMovementFormState extends State<_CashMovementForm> {
             onChanged: (v) { if(v != null) setState(() => method = v); }),
         ],
         const SizedBox(height: 14),
-        CashMoneyField(controller: amount, label: 'Importe', onChanged: () => setState(() {})),
+        CashMoneyField(controller: amount, label: 'Importe',
+          max: widget.type == 'Ingreso' ? maxMoney : null, onChanged: () => setState(() {})),
         const SizedBox(height: 8),
         Text('Disponible: ${money(available)}'),
         if (widget.type != 'Ingreso' && value != null && value > available)

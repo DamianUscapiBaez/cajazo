@@ -77,6 +77,13 @@ class CashRepository {
       .toList()
     ..sort((a, b) => b['end'].toString().compareTo(a['end'].toString()));
 
+  /// Tope del fondo inicial. El saldo que ya quedó del turno anterior siempre
+  /// se puede usar, aunque lo supere.
+  int openingLimit(String box) {
+    final left = suggestedOpening(box);
+    return left > maxMoney ? left : maxMoney;
+  }
+
   int suggestedOpening(String box) =>
       number(history(box: box).firstOrNull?['remainingCash']).round();
 
@@ -197,8 +204,8 @@ class CashRepository {
     if (!boxes.contains(box) || shop.session(box) != null) {
       throw StateError('La caja ya tiene un turno abierto o no existe');
     }
-    if (cash < 0 || digital.entries.any((e) =>
-        e.value < 0 || !digitalMethods().contains(e.key))) {
+    if (cash < 0 || cash > openingLimit(box) || digital.entries.any((e) =>
+        e.value < 0 || e.value > maxMoney || !digitalMethods().contains(e.key))) {
       throw StateError('Revisa los saldos iniciales');
     }
     shop.rows('sessions').insert(0, {
@@ -222,8 +229,8 @@ class CashRepository {
     if (current == null || !sameSession(session, current)) {
       throw StateError('El turno cambió');
     }
-    if (cash < 0 || reason.trim().isEmpty ||
-        digital.entries.any((e) => e.value < 0 || !digitalMethods(current).contains(e.key))) {
+    if (cash < 0 || cash > openingLimit(box) || reason.trim().isEmpty ||
+        digital.entries.any((e) => e.value < 0 || e.value > maxMoney || !digitalMethods(current).contains(e.key))) {
       throw StateError('Revisa los saldos y el motivo');
     }
     final old = number(current['opening']).round();

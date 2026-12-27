@@ -149,6 +149,12 @@ double incomingAverage(Data p, num amount, int purchaseCost) {
   return old + amount <= 0 ? purchaseCost.toDouble() :
       ((old * inventoryCost(p) + amount * purchaseCost) / (old + amount)).toDouble();
 }
+/// Tope de un importe escrito a mano (precio, fondo, movimiento), en céntimos.
+/// Evita ceros de más. No aplica a totales, conteos de cierre ni abonos.
+const maxMoney = 9999999;
+final moneyPattern = RegExp(r'^\d{1,5}([.,]\d{1,2})?$');
+final quantityPattern = RegExp(r'^\d{1,6}([.,]\d{1,3})?$');
+
 String money(num n) => 'S/ ${(n / 100).toStringAsFixed(2)}';
 
 /// Formatea cantidades con hasta tres decimales.

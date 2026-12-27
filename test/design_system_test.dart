@@ -126,6 +126,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: name);
       }
+      // Historial usa toda la pantalla y se sale con la flecha.
+      expect(find.byType(MobileNavbar), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(MobileNavbar), findsOneWidget);
     });
   }
 
