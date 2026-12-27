@@ -11,6 +11,7 @@ import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/account/screens/business_setup_screen.dart';
 import 'package:pos_pro/features/account/screens/welcome.dart';
 import 'package:pos_pro/features/catalog/screens/public_catalog_screen.dart';
+import 'package:pos_pro/services/payments/payment_notices.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart';
 
 import 'app_features.dart';
@@ -118,6 +119,7 @@ class _App extends State<PosProApp> {
   @override
   void initState() {
     super.initState();
+    if (cloudUser == null) unawaited(PaymentNotices.stopSharing());
     if (cloud != null) {
       auth = cloud!.auth.onAuthStateChange.listen((event) => changeAccount());
     }
@@ -127,6 +129,8 @@ class _App extends State<PosProApp> {
     final id = cloudUser?.id ?? 'local';
     if (id == s.workspace || changing) return;
     setState(() => changing = true);
+    // La llave de avisos de pago es de la cuenta anterior.
+    unawaited(PaymentNotices.stopSharing());
     try {
       final next = Shop(workspace: id);
       await next.load();

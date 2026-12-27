@@ -1,5 +1,9 @@
 import 'package:flutter/foundation.dart';
 
+/// Igual que en pubspec.yaml; tool/check_structure.py avisa si no coinciden.
+const appVersion = '1.34.1';
+const appBuild = 63;
+
 /// Funciones que se pueden apagar al compilar.
 abstract final class AppFeatures {
   /// El visor (pdf.js) viaja en web/pdfjs: funciona sin conexión. Se apaga con

@@ -119,7 +119,7 @@ void main() {
       await tester.pumpWidget(PosProApp(store: busyShop()));
       await tester.pumpAndSettle();
       expect(find.byType(SideNav), findsNothing);
-      for (final name in ['Inventario', 'Historial']) {
+      for (final name in ['Inventario', 'Historial', 'Caja']) {
         expect(find.byType(MobileNavbar), findsOneWidget);
         await tester.tap(find.descendant(
           of: find.byType(MobileNavbar), matching: find.text(name)));

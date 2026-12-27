@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/data/store.dart';
+import 'package:pos_pro/features/settings/widgets/payment_notices_card.dart';
 import 'package:pos_pro/shared/widgets/app_dialog.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
@@ -181,9 +182,11 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
           (1, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Códigos QR', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
-          Text('Sube tus propios QR de Yape y Plin. Confirma cada pago manualmente.', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text('Sube tus propios QR de Yape y Plin. Los clientes los escanean al pagar.', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           const SizedBox(height: 12),
           Card(margin: EdgeInsets.zero, child: Column(children: [_qrTile('yape'), const Divider(height: 1), _qrTile('plin')])),
+          const SizedBox(height: 24),
+          const PaymentNoticesCard(),
           ])),
           ]),
         ]),

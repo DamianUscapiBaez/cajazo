@@ -549,6 +549,10 @@ mixin SalesModule on WorkspaceState {
           discount: number(draft['discount']).round(), note: '${draft['note'] ?? ''}',
           variable: variableProducts, received: draft['received'], selectedLots: selectedLots,
           references: Map<String, String>.from(draft['references'] ?? const {}));
+        if (draft['proof'] != null) {
+          committedSale!['paymentPending'] = true;
+          committedSale!['paymentProof'] = <String, dynamic>{'image': draft['proof']};
+        }
       }),
       lines: [for (final e in cart.entries) {
         'name': productDisplayName(cartProduct(e.key)!), 'qty': e.value,

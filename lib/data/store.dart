@@ -356,6 +356,22 @@ class Shop {
     data = await db!.transaction(readData);
   }
 
+  /// Borra de este equipo todo lo de esta cuenta. No toca los otros espacios.
+  Future<void> eraseLocal() async {
+    if (db == null || workspace == 'local') return;
+    final own = Finder(filter: Filter.equals('workspace', workspace));
+    await db!.transaction((tx) async {
+      final keys = [
+        for (final key in await records.findKeys(tx)) if (key.startsWith('$workspace/')) key,
+      ];
+      await records.records(keys).delete(tx);
+      await media.delete(tx, finder: own);
+      await outbox.delete(tx, finder: own);
+      await record.delete(tx);
+    });
+    _mediaKeys.clear();
+  }
+
   /// Reconstruye el estado local a partir de los registros persistidos.
   Future<Data> readData(DatabaseClient tx) async {
     final row = await record.get(tx);

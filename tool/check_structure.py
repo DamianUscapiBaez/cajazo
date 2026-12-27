@@ -56,6 +56,10 @@ for p in files:
 print(f'{len(files)} archivos Dart; {len(parts)} archivos part.')
 if parts:
     errors.append('No se permiten archivos part en lib/.')
+features = (lib / 'app/app_features.dart').read_text()
+version = re.search(r'^version: (\S+)\+(\d+)', (root / 'pubspec.yaml').read_text(), re.M)
+if f"appVersion = '{version[1]}'" not in features or f'appBuild = {version[2]};' not in features:
+    errors.append('appVersion y appBuild no coinciden con pubspec.yaml')
 if any(p.is_dir() for p in lib.rglob('legacy')):
     errors.append('No se permiten carpetas legacy en lib/.')
 for error in errors:

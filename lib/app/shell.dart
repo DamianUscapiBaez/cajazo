@@ -1,7 +1,6 @@
 // GUÍA DE MANTENIMIENTO: Coordina el menú, la pantalla activa y el guardado. content() elige qué pantalla mostrar; go() cambia la página; save() llama a Shop.commit.
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -37,6 +36,7 @@ import 'package:pos_pro/services/photos/photo_queue.dart';
 import 'package:pos_pro/services/sounds/sounds.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart';
 import 'package:pos_pro/services/sync/cloud_copy.dart';
+import 'package:pos_pro/services/sync/app_update.dart';
 import 'package:pos_pro/services/sync/live_events.dart';
 import 'package:pos_pro/services/sync/widgets/realtime.dart';
 import 'package:pos_pro/shared/error_text.dart';
@@ -46,7 +46,9 @@ import 'package:pos_pro/shared/widgets/forms.dart';
 import 'package:pos_pro/shared/widgets/product_image.dart';
 import 'package:pos_pro/shared/widgets/register_ui.dart';
 
+import 'app_features.dart';
 import 'menu.dart';
+import 'widgets/update_sheet.dart';
 import 'widgets/side_nav.dart';
 import 'workspace_state.dart';
 
@@ -92,6 +94,21 @@ class _Home extends WorkspaceState
     live.start();
     _stock; // Lo que ya estaba bajo al abrir no se vuelve a avisar.
     _planCopy();
+    if (cloud != null) _updateTimer = Timer(const Duration(seconds: 4), _lookForUpdate);
+  }
+
+  Timer? _updateTimer;
+
+  /// Una vez al día y nunca en medio de una venta.
+  Future<void> _lookForUpdate() async {
+    final day = date();
+    if (s.data['updateAsked'] == '$appBuild $day') return;
+    final update = await findUpdate();
+    if (update == null || !mounted || busy || page != 1 || cart.isNotEmpty ||
+        ModalRoute.of(context)?.isCurrent != true) return;
+    // Solo recuerda que ya preguntó; no hace falta esperar a que se guarde.
+    s.data['updateAsked'] = '$appBuild $day';
+    await showUpdateSheet(context, update);
   }
 
   late final _stock = StockAlerts(s, _openStock);
@@ -164,6 +181,7 @@ class _Home extends WorkspaceState
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _copyTimer?.cancel();
+    _updateTimer?.cancel();
     photos.dispose();
     live.dispose();
     super.dispose();
@@ -182,11 +200,6 @@ class _Home extends WorkspaceState
     if (busy || !mounted) return;
     if (n == 2) n = 3;
     if (n < 0 || n >= menu.length || n == page) return;
-    if (n == 8 && _mobile && !kIsWeb) {
-      if (cashRouteActive) return;
-      unawaited(openCashScreen());
-      return;
-    }
     // Un solo módulo activo; únicamente los hijos de Ajustes conservan su padre.
     _fromSettings = n != 13 && _settingsChildren.contains(n) &&
         (page == 13 || _fromSettings);

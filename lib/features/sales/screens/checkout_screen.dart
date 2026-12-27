@@ -1,7 +1,11 @@
 // Pantalla de revisión y cobro. No descuenta stock: devuelve los datos
 // validados al módulo de ventas, que registra la operación con Shop.commit.
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/data/store.dart';
@@ -9,6 +13,9 @@ import 'package:pos_pro/features/cash/repositories/cash_repository.dart';
 import 'package:pos_pro/features/cash/widgets/cash_widgets.dart';
 import 'package:pos_pro/features/directories/repositories/contact_repository.dart';
 import 'package:pos_pro/features/directories/widgets/quick_client_sheet.dart';
+import 'package:pos_pro/features/sales/widgets/payment_arrivals.dart';
+import 'package:pos_pro/services/payments/payment_notices.dart';
+import 'package:pos_pro/services/sounds/sounds.dart';
 import 'package:pos_pro/shared/widgets/adaptive_modal.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/compact_dropdown.dart';
@@ -27,9 +34,12 @@ class CheckoutScreen extends StatefulWidget {
   final Future<bool> Function(String box) ensureOpen;
   final Future<bool> Function(void Function())? saveCustomer;
   final Future<bool> Function(Data)? onComplete;
+  /// Pagos leídos de Yape y Plin; se reemplaza en las pruebas.
+  final Future<List<PaymentNotice>> Function() arrivals;
   const CheckoutScreen({super.key, required this.shop, required this.subtotal,
     required this.discount, required this.note, required this.credit,
-    required this.lines, required this.ensureOpen, this.saveCustomer, this.onComplete, this.initialCustomer});
+    required this.lines, required this.ensureOpen, this.saveCustomer, this.onComplete, this.initialCustomer,
+    this.arrivals = PaymentNotices.recent});
 
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -50,6 +60,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final codes = <String, TextEditingController>{};
   final selected = <String>{};
   bool percent = false, verified = false, busy = false;
+  // Avisos de Yape y Plin: los que hay, los ya vistos y el elegido por método.
+  List<PaymentNotice> arrived = const [];
+  Set<String>? _seen;
+  final _fresh = <String>{}, _rejected = <String>{};
+  final _picked = <String, PaymentNotice>{};
+  Timer? _watch;
+  bool _asking = false, _qrOpen = false;
+  // Foto del yape del cliente, cuando no hay cómo comprobarlo ahora.
+  String proof = '';
   // La persona confirmó que puso ese sencillo en la caja.
   int fund = 0;
   String decimal(int amount) => (amount / 100).toStringAsFixed(2);
@@ -75,6 +94,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return missingChange(received: entered, due: cashDue, inBox: inBox);
   }
   bool get hasDigital => payments.keys.any((m) => !cashMethod(m));
+  Iterable<String> get _digital => payments.keys.where((m) => !cashMethod(m));
+  PaymentNotice? pickedFor(String m) {
+    final p = _picked[m];
+    return p != null && p.cents == payments[m] ? p : null;
+  }
+  /// Comprobado a mano, o cada pago digital con su aviso.
+  bool get confirmed => verified ||
+      (hasDigital && _digital.every((m) => pickedFor(m) != null));
   bool get valid => reduction != null && boxes.contains(box) &&
     widget.shop.names('staff').contains(seller) &&
     (customer == 'Público general' || widget.shop.names('customers').contains(customer)) &&
@@ -83,10 +110,107 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       (method != 'Mixto' || payments.length >= 2) &&
       (cashDue == 0 || (cashInput(received.text) ?? -1) >= cashDue) &&
       (missing == 0 || fund == missing) &&
-      (!hasDigital || verified));
+      (!hasDigital || confirmed || proof.isNotEmpty));
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.credit) _watch = Timer.periodic(const Duration(seconds: 3), (_) => _look());
+  }
+
+  /// Busca pagos nuevos mientras se cobra con Yape o Plin.
+  Future<void> _look() async {
+    if (_asking || busy || !mounted || !payments.keys.any(qrProvider)) return;
+    _asking = true;
+    try {
+      final found = await widget.arrivals();
+      if (!mounted) return;
+      final ids = {for (final p in found) p.id};
+      // Lo que ya estaba al empezar se muestra, pero no se elige solo.
+      if (_seen != null) _fresh.addAll(ids.difference(_seen!));
+      _seen = {...?_seen, ...ids};
+      if (found.isEmpty && arrived.isEmpty) return;
+      setState(() => arrived = found);
+      for (final m in payments.keys.where(qrProvider).toList()) {
+        if (pickedFor(m) != null) continue;
+        final options = matches(m);
+        if (options.length == 1 && _fresh.contains(options.first.id)) _pick(m, options.first);
+      }
+    } finally {
+      _asking = false;
+    }
+  }
+
+  List<PaymentNotice> matches(String m) => matchingPayments(arrived, provider(m), payments[m] ?? 0,
+    except: {..._rejected, for (final e in _picked.entries) if (e.key != m) e.value.id});
+
+  void _pick(String m, PaymentNotice p) {
+    setState(() {
+      _picked[m] = p;
+      final field = codes.putIfAbsent(m, TextEditingController.new);
+      if (field.text.isEmpty) field.text = p.code;
+    });
+    Sounds.play(AppSound.scan);
+    if (_qrOpen) Navigator.pop(context);
+  }
+
+  Widget arrivalsOf(String m) => PaymentArrivals(method: m, due: payments[m] ?? 0,
+    picked: pickedFor(m), matches: matches(m),
+    others: [for (final p in arrived)
+      if (p.app == provider(m) && _fresh.contains(p.id) && !_rejected.contains(p.id) &&
+          p.cents != payments[m]) p],
+    onPick: busy ? null : (p) => _pick(m, p),
+    onUndo: busy ? null : () => setState(() {
+      final p = _picked.remove(m);
+      if (p == null) return;
+      _rejected.add(p.id);
+      if (codes[m]?.text == p.code) codes[m]!.clear();
+    }));
+
+  Future<void> _takeProof(ImageSource source) async {
+    try {
+      final file = await ImagePicker().pickImage(source: source,
+        maxWidth: 900, maxHeight: 1400, imageQuality: 70);
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (mounted) setState(() => proof = base64Encode(bytes));
+    } catch (_) {
+      if (mounted) showNotice(context, 'No se pudo cargar la foto.');
+    }
+  }
+
+  /// Plan B: guarda la foto y deja la venta por confirmar.
+  Widget proofCard() {
+    final theme = Theme.of(context);
+    if (proof.isEmpty) {
+      return Padding(padding: const EdgeInsets.only(top: 4), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('¿No puedes comprobarlo ahora? Guarda una foto del pago del cliente.',
+          style: theme.textTheme.bodySmall),
+        Wrap(spacing: 8, children: [
+          TextButton.icon(onPressed: busy ? null : () => _takeProof(ImageSource.camera),
+            icon: const Icon(Icons.photo_camera_outlined), label: const Text('Tomar foto')),
+          TextButton.icon(onPressed: busy ? null : () => _takeProof(ImageSource.gallery),
+            icon: const Icon(Icons.image_outlined), label: const Text('Subir captura')),
+        ]),
+      ]));
+    }
+    return Container(margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(AppRadius.md)),
+      child: Row(children: [
+        SizedBox(width: 56, height: 72, child: StoredImage(proof, cacheWidth: 200)),
+        const SizedBox(width: 12),
+        const Expanded(child: Text('La venta quedará por confirmar. Una captura se puede '
+            'falsificar: revisa después que el dinero llegó.')),
+        IconButton(tooltip: 'Quitar foto', onPressed: busy ? null : () => setState(() => proof = ''),
+          icon: const Icon(Icons.close)),
+      ]));
+  }
 
   @override
   void dispose() {
+    _watch?.cancel();
     discount.dispose(); note.dispose(); received.dispose();
     for (final c in [...parts.values, ...codes.values]) { c.dispose(); }
     super.dispose();
@@ -124,6 +248,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       'discount': reduction!, 'note': note.text, 'payments': payments,
       'received': cashDue > 0 ? cashInput(received.text) : null, 'quote': quote,
       'changeFund': quote ? 0 : missing,
+      if (!quote && hasDigital && !confirmed && proof.isNotEmpty) 'proof': proof,
       'references': <String, String>{
         for (final m in payments.keys)
           if (qrProvider(m) && (codes[m]?.text.trim() ?? '').isNotEmpty) m: codes[m]!.text.trim(),
@@ -146,6 +271,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         showNotice(context, 'No se registró la venta. Revisa los datos y vuelve a intentar.');
         return;
       }
+    }
+    if (!quote) {
+      unawaited(PaymentNotices.use([
+        for (final m in payments.keys) if (pickedFor(m) != null) pickedFor(m)!.id,
+      ]));
     }
     if (mounted) Navigator.pop(context, result);
   }
@@ -256,6 +386,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> showQr(String m, int amount) async {
     final raw = qrImage(m);
+    _qrOpen = true;
     await adaptiveModal<void>(context, SingleChildScrollView(padding: const EdgeInsets.all(24),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Cobrar con $m', style: Theme.of(context).textTheme.titleLarge),
@@ -268,6 +399,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           'compara el monto y el código en tu celular.'),
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cerrar')),
       ])));
+    _qrOpen = false;
   }
 
   /// La caja no alcanza para el vuelto: se paga exacto o se agrega sencillo.
@@ -337,7 +469,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   Align(alignment: Alignment.centerLeft, child: TextButton.icon(
                     onPressed: busy ? null : () => showQr(m, payments[m]!),
                     icon: const Icon(Icons.qr_code_2), label: Text('Mostrar QR de $m'))),
-                if (qrProvider(m) && (payments[m] ?? 0) > 0) codeField(m),
+                if (qrProvider(m) && (payments[m] ?? 0) > 0) ...[arrivalsOf(m), codeField(m)],
               ]),
             ),
             const SizedBox(height: 16),
@@ -352,6 +484,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               const SizedBox(height: 12),
               OutlinedButton.icon(onPressed: busy ? null : () => showQr(method, net),
                 icon: const Icon(Icons.qr_code_2), label: Text('Mostrar QR de $method')),
+              arrivalsOf(method),
               codeField(method),
             ]),
           if (cashDue > 0) ...[
@@ -376,9 +509,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             if (missing > 0) changeWarning(),
           ],
           if (hasDigital) CheckboxListTile(contentPadding: EdgeInsets.zero,
-            value: verified, onChanged: busy ? null : (v) => setState(() => verified = v == true),
+            value: confirmed, onChanged: busy ? null : (v) => setState(() => verified = v == true),
             title: const Text('Comprobé los pagos no efectivos'),
-            subtitle: const Text('Verificación manual antes del registro')),
+            subtitle: const Text('Mira tu propio celular, no la captura del cliente')),
+          if (hasDigital && !confirmed) proofCard(),
         ],
       ]));
   }

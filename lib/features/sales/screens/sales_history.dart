@@ -66,11 +66,16 @@ mixin SalesHistoryModule on WorkspaceState {
     ].where((v) => inPeriod(v) &&
         (needle.isEmpty || '${v['id']} ${v['customer']} ${v['lines']} ${v['paymentRefs'] ?? ''}'
             .toLowerCase().contains(needle))).toList();
-    final byKind = <String, int>{'Todas': found.length};
+    bool unchecked(Data v) => v['paymentPending'] == true && v['voided'] != true;
+    final waiting = found.where(unchecked).length;
+    if (waiting == 0 && historyType == 'Por confirmar') historyType = 'Todas';
+    final types = ['Todas', if (waiting > 0) 'Por confirmar', 'Ventas', 'Cotizaciones', 'Créditos', 'Anuladas'];
+    final byKind = <String, int>{'Todas': found.length, 'Por confirmar': waiting};
     for (final v in found) {
       byKind.update(_kind(v), (n) => n + 1, ifAbsent: () => 1);
     }
-    final rows = found.where((v) => historyType == 'Todas' || _kind(v) == historyType).toList()
+    final rows = found.where((v) => historyType == 'Todas' ||
+        (historyType == 'Por confirmar' ? unchecked(v) : _kind(v) == historyType)).toList()
       ..sort((a, b) => '${b['at']}'.compareTo('${a['at']}'));
 
     int sum(Iterable<dynamic> values) =>
@@ -122,10 +127,10 @@ mixin SalesHistoryModule on WorkspaceState {
           },
         ),
         filters: FilterBar(
-          options: const ['Todas', 'Ventas', 'Cotizaciones', 'Créditos', 'Anuladas'],
+          options: types,
           selected: historyType,
-          counts: {for (final v in ['Todas', 'Ventas', 'Cotizaciones', 'Créditos', 'Anuladas']) v: byKind[v] ?? 0},
-          tones: const {'Ventas': StatusTone.success, 'Cotizaciones': StatusTone.info,
+          counts: {for (final v in types) v: byKind[v] ?? 0},
+          tones: const {'Por confirmar': StatusTone.warning, 'Ventas': StatusTone.success, 'Cotizaciones': StatusTone.info,
             'Créditos': StatusTone.warning, 'Anuladas': StatusTone.danger},
           onSelected: (v) {
             historyType = v;
@@ -215,6 +220,8 @@ mixin SalesHistoryModule on WorkspaceState {
         pending ? 'Debe ${money(number(v['balance']))}' : 'Pagado',
         pending ? StatusTone.warning : StatusTone.success),
       'Anuladas' => (Icons.block, IconTone.danger, 'Anulada', StatusTone.danger),
+      _ when v['paymentPending'] == true => (Icons.receipt_long_outlined, IconTone.amber,
+        'Por confirmar', StatusTone.warning),
       _ => (Icons.receipt_long_outlined, IconTone.primary,
         (v['payments'] as Map? ?? const {}).keys.join(' + '), StatusTone.info),
     };
@@ -262,6 +269,12 @@ mixin SalesHistoryModule on WorkspaceState {
       return ok;
     },
     onCorrect: kind != 'Ventas' ? null : () => _correctSale(v),
+    // Ya comprobado, la foto no hace falta y deja de ocupar espacio.
+    onPaid: kind != 'Ventas' || v['paymentPending'] != true ? null : () async {
+      final ok = await save(() => _currentSale(v)..remove('paymentPending')..remove('paymentProof'));
+      if (ok) toast('Pago de la venta #${v['id']} confirmado');
+      return ok;
+    },
   );
 
   /// Anula la venta original y devuelve sus productos al carrito.

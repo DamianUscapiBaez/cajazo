@@ -222,6 +222,35 @@ Future<void> saveCloudCopy(Shop shop, {bool replace = false}) async {
   });
 }
 
+/// Elimina la cuenta, su copia y sus fotos, y luego los datos de este equipo.
+/// Si algo falla antes de borrar la cuenta, el negocio sigue intacto aquí.
+Future<void> deleteCloudAccount(Shop shop) async {
+  final copied = shop.data['cloudCopy'] == true;
+  if (copied) await shop.commit(() => shop.data['cloudCopy'] = false);
+  try {
+    final folder = cloudUser!.id;
+    final photos = (await _storedPhotos()).toList();
+    for (var i = 0; i < photos.length; i += 100) {
+      await cloud!.storage.from(_photoBucket).remove([
+        for (final key in photos.sublist(i, min(i + 100, photos.length))) '$folder/$key',
+      ]);
+    }
+    if (await cloud!.rpc('delete_my_account') != true) {
+      throw StateError('No se pudo eliminar la cuenta.');
+    }
+  } catch (_) {
+    // La copia vuelve a quedar activa y pendiente: repone las fotos quitadas.
+    if (copied) {
+      await shop.commit(() {
+        shop.data['cloudCopy'] = true;
+        shop.data['cloudCopyRevision'] = 0;
+      });
+    }
+    rethrow;
+  }
+  await shop.eraseLocal();
+}
+
 String cloudCopyDate(DateTime date) {
   String two(int n) => '$n'.padLeft(2, '0');
   return '${two(date.day)}/${two(date.month)}/${date.year} ${two(date.hour)}:${two(date.minute)}';

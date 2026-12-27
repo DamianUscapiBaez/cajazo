@@ -1,20 +1,24 @@
 // Cajazo | Información de privacidad disponible incluso sin Internet.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart';
+import 'package:pos_pro/services/sync/cloud_copy.dart';
+import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const privacyUrl = String.fromEnvironment('CAJAZO_PRIVACY_URL');
-const supportEmail = String.fromEnvironment('CAJAZO_SUPPORT_EMAIL');
+const supportEmail = String.fromEnvironment('CAJAZO_SUPPORT_EMAIL',
+    defaultValue: 'runia.software@gmail.com');
 const deletionUrl = String.fromEnvironment('CAJAZO_DELETION_URL');
 
 Future<void> openPrivacy(BuildContext context) => Navigator.of(context).push<void>(
   MaterialPageRoute(builder: (_) => const PrivacyScreen()),
 );
 
-Future<void> openAccountDeletion(BuildContext context) =>
+Future<void> openAccountDeletion(BuildContext context, [Shop? shop]) =>
     Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => const AccountDeletionScreen()),
+      MaterialPageRoute(builder: (_) => AccountDeletionScreen(shop: shop)),
     );
 
 Future<void> _openExternal(BuildContext context, String url) async {
@@ -60,7 +64,11 @@ class PrivacyScreen extends StatelessWidget {
           'imprimir recibos; Android 11 y anteriores pueden solicitar ubicación para '
           'buscar impresoras. Cajazo no usa la ubicación para seguir tus movimientos. '
           'El lector de códigos usa ML Kit, cuyo SDK puede comunicar a Google '
-          'información técnica y de diagnóstico.'),
+          'información técnica y de diagnóstico. '
+          'Si activas los avisos de pago, Cajazo lee solo las notificaciones de Yape, '
+          'Interbank, BBVA y Scotiabank para mostrar monto, nombre y código del pago '
+          'recibido. Si eliges verlos en otros equipos, esos datos pasan por tu cuenta '
+          'y se borran a los dos días.'),
         _paragraph(context, 'Compartir y conservar',
           'Al enviar documentos o abrir aplicaciones externas, se aplican sus propias '
           'políticas. Android puede realizar copias de seguridad según la configuración '
@@ -71,7 +79,7 @@ class PrivacyScreen extends StatelessWidget {
           'Las copias de seguridad que subas, eventos de actividad habilitados y '
           'catálogos que publiques se envían a servicios en la nube. Las copias '
           'son privadas; los catálogos publicados pueden ser vistos por sus visitantes. '
-          'Puedes solicitar la eliminación de tu cuenta y datos asociados.'),
+          'Puedes eliminar tu cuenta y sus datos desde Ajustes.'),
         if (!cloudConfigured) _paragraph(context, 'Modo local',
           'Esta compilación no habilita cuentas ni copias en Supabase. '
           'Puedes trabajar sin registrarte y sin conexión a Internet.'),
@@ -87,52 +95,102 @@ class PrivacyScreen extends StatelessWidget {
         if (cloudConfigured)
           TextButton(
             onPressed: () => openAccountDeletion(context),
-            child: const Text('Solicitar eliminación de cuenta'),
+            child: const Text('Cómo eliminar mi cuenta'),
           ),
       ]),
     ),
   );
 }
 
-class AccountDeletionScreen extends StatelessWidget {
-  const AccountDeletionScreen({super.key});
+/// Elimina la cuenta desde la app. Sin sesión, explica cómo hacerlo.
+class AccountDeletionScreen extends StatefulWidget {
+  final Shop? shop;
+  const AccountDeletionScreen({super.key, this.shop});
+  @override
+  State<AccountDeletionScreen> createState() => _AccountDeletionScreenState();
+}
+
+class _AccountDeletionScreenState extends State<AccountDeletionScreen> {
+  static const word = 'ELIMINAR';
+  final typed = TextEditingController();
+  bool busy = false;
+  String? error;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Eliminar mi cuenta')),
-    body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
-      _paragraph(context, 'Solicitud de eliminación',
-        'Puedes pedir a Runia la eliminación de tu cuenta Cajazo y sus datos asociados. '
-        'Se verificará tu identidad antes de eliminar la cuenta. La solicitud '
-        'no elimina datos de forma inmediata; el equipo de soporte debe tramitarla. '
-        'No envíes contraseñas ni códigos de acceso.'),
-      _paragraph(context, 'Antes de solicitarlo',
-        'Si quieres conservar ventas, inventario o clientes, exporta una copia privada. '
-        'Las copias que guardaste fuera de Cajazo y los datos locales de este equipo '
-        'deben eliminarse también desde el lugar donde los guardaste.'),
-      if (supportEmail.isNotEmpty) ...[
-        _paragraph(context, 'Correo de soporte', supportEmail),
-        OutlinedButton.icon(
-          onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: supportEmail));
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Correo copiado')),
-              );
-            }
-          },
-          icon: const Icon(Icons.copy),
-          label: const Text('Copiar correo'),
-        ),
-      ],
-      if (deletionUrl.isNotEmpty)
-        FilledButton.icon(
-          onPressed: () => _openExternal(context, deletionUrl),
-          icon: const Icon(Icons.open_in_new),
-          label: const Text('Abrir página de solicitud'),
-        ),
-      if (supportEmail.isEmpty && deletionUrl.isEmpty)
-        const Text('El contacto de soporte aún no se ha configurado en esta compilación.'),
-    ])),
-  );
+  void dispose() {
+    typed.dispose();
+    super.dispose();
+  }
+
+  Future<void> remove() async {
+    if (busy) return;
+    FocusScope.of(context).unfocus();
+    setState(() { busy = true; error = null; });
+    try {
+      await deleteCloudAccount(widget.shop!);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          busy = false;
+          error = 'No se pudo eliminar. Revisa tu Internet e inténtalo de nuevo, '
+              'o escríbenos a $supportEmail.';
+        });
+      }
+      return;
+    }
+    if (mounted) {
+      showNotice(context, 'Tu cuenta se eliminó');
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+    await cloudSignOut();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final mine = widget.shop != null && cloudUser != null;
+    return PopScope(canPop: !busy, child: Scaffold(
+      appBar: AppBar(title: const Text('Eliminar mi cuenta')),
+      body: SafeArea(minimum: const EdgeInsets.only(top: 8), child: Align(
+        alignment: Alignment.topCenter, child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 620),
+        child: ListView(padding: const EdgeInsets.all(20), children: [
+          if (mine) ...[
+            _paragraph(context, cloudUser!.email ?? 'Tu cuenta',
+              'Se borran para siempre tu cuenta, la copia de tu negocio, tus fotos y los '
+              'datos de esta cuenta en este equipo: productos, ventas, clientes y caja. '
+              'No se puede deshacer.'),
+            _paragraph(context, 'Antes de seguir',
+              'Si quieres conservar tus datos, vuelve a Ajustes y exporta una copia. '
+              'Los archivos que ya exportaste y los datos en otros equipos no se borran.'),
+            TextField(controller: typed, enabled: !busy,
+              textCapitalization: TextCapitalization.characters, autocorrect: false,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(labelText: 'Escribe $word para confirmar')),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
+              child: Text(error!, style: TextStyle(color: cs.error))),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: cs.error, foregroundColor: cs.onError),
+              onPressed: busy || typed.text.trim().toUpperCase() != word ? null : remove,
+              icon: const Icon(Icons.delete_forever_outlined),
+              label: Text(busy ? 'Eliminando…' : 'Eliminar mi cuenta')),
+          ] else ...[
+            _paragraph(context, 'Desde la app',
+              'Entra con tu cuenta, abre Ajustes y toca "Eliminar mi cuenta".'),
+            _paragraph(context, 'Si no puedes entrar',
+              'Escríbenos a $supportEmail desde el correo de tu cuenta. '
+              'No envíes contraseñas ni códigos de acceso.'),
+            OutlinedButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(const ClipboardData(text: supportEmail));
+                if (context.mounted) showNotice(context, 'Correo copiado');
+              },
+              icon: const Icon(Icons.copy), label: const Text('Copiar correo')),
+            if (deletionUrl.isNotEmpty) TextButton(
+              onPressed: () => _openExternal(context, deletionUrl),
+              child: const Text('Abrir página de solicitud')),
+          ],
+        ]))))));
+  }
 }

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:pos_pro/app/app_features.dart';
+import 'package:pos_pro/app/app_layout.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/shared/widgets/adaptive_modal.dart';
@@ -568,17 +569,10 @@ class _CashScreenState extends State<CashScreen> {
     final current = session;
     final v = current == null ? null : repo.summary(current);
     final c = Theme.of(context).colorScheme;
-    return PopScope(canPop: !busy, child: Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: !widget.embedded,
-        // Dentro del shell se integra al fondo: la barra principal ya existe.
-        backgroundColor: widget.embedded ? Colors.transparent : null,
-        foregroundColor: widget.embedded ? Theme.of(context).colorScheme.onSurface : null,
-        titleTextStyle: widget.embedded
-            ? displayType(19, height: 1.2, color: Theme.of(context).colorScheme.onSurface) : null,
-        shape: widget.embedded ? const Border() : null,
-        titleSpacing: widget.embedded ? 24 : null,
-        title: const Text('Cuadre de caja'), actions: [
+    // En celular y tablet el shell ya pone la barra con el toldo, igual que en
+    // Historial; las acciones van junto al estado de la caja.
+    final inShell = widget.embedded && !AppLayout.desk(context);
+    final actions = <Widget>[
         if (opened) ...[
           IconButton(tooltip: 'Imprimir cuadre', onPressed: busy || !AppFeatures.pdfAvailable ? null : () => report(print: true), icon: const Icon(Icons.print_outlined)),
           IconButton(tooltip: AppFeatures.pdfAvailable ? 'Ver PDF' : 'Ver detalle', onPressed: busy ? null : report, icon: const Icon(Icons.picture_as_pdf_outlined)),
@@ -594,9 +588,19 @@ class _CashScreenState extends State<CashScreen> {
                 contentPadding: EdgeInsets.zero, leading: Icon(Icons.cancel_outlined), title: Text('Anular apertura'))),
             ],
           )
-
-      ]),
-      body: SafeArea(minimum: const EdgeInsets.only(top: 8), child: LayoutBuilder(builder: (_, bounds) {
+    ];
+    return PopScope(canPop: !busy, child: Scaffold(
+      appBar: inShell ? null : AppBar(
+        automaticallyImplyLeading: !widget.embedded,
+        // Dentro del shell se integra al fondo: la barra principal ya existe.
+        backgroundColor: widget.embedded ? Colors.transparent : null,
+        foregroundColor: widget.embedded ? Theme.of(context).colorScheme.onSurface : null,
+        titleTextStyle: widget.embedded
+            ? displayType(19, height: 1.2, color: Theme.of(context).colorScheme.onSurface) : null,
+        shape: widget.embedded ? const Border() : null,
+        titleSpacing: widget.embedded ? 24 : null,
+        title: const Text('Cuadre de caja'), actions: actions),
+      body: SafeArea(minimum: EdgeInsets.only(top: widget.embedded ? 0 : 8), child: LayoutBuilder(builder: (_, bounds) {
         final wide = bounds.maxWidth >= 900 && v != null;
         final left = <Widget>[
           if (selected == null) FilledButton.icon(onPressed: busy ? null : restoreDefaultBox, icon: const Icon(Icons.lock_open_outlined), label: const Text('Restablecer caja principal'))
@@ -619,7 +623,7 @@ class _CashScreenState extends State<CashScreen> {
           for (final child in children) Padding(padding: const EdgeInsets.only(bottom: 14), child: child),
         ]);
         return SingleChildScrollView(controller: scroll, padding: EdgeInsets.all(bounds.maxWidth >= 700 ? 24 : 16),
-          child: Align(alignment: widget.embedded ? Alignment.topLeft : Alignment.topCenter,
+          child: Align(alignment: widget.embedded && !inShell ? Alignment.topLeft : Alignment.topCenter,
             child: ConstrainedBox(constraints: BoxConstraints(maxWidth: wide ? AppSpace.page : 620),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (busy) const LinearProgressIndicator(),
@@ -630,6 +634,10 @@ class _CashScreenState extends State<CashScreen> {
                   Text('${selected ?? 'Caja principal'} abierta', style: TextStyle(color: c.primary, fontWeight: FontWeight.w700)),
                   Text('Desde ${displayStamp(v['start'])} · Fondo ${cashValue(v, 'opening')}', style: Theme.of(context).textTheme.bodySmall),
                 ])),
+                if (inShell) IconButtonTheme(
+                  data: IconButtonThemeData(style: IconButton.styleFrom(
+                    foregroundColor: c.primary, visualDensity: VisualDensity.compact)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: actions)),
               ])),
               if (wide) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(child: column(left)), const SizedBox(width: 18), Expanded(child: column(right)),

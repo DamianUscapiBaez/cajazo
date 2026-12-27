@@ -94,9 +94,9 @@ mixin AccountsModule on WorkspaceState {
         label: const Text('Recuperar copia de la nube'),
       ),
       OutlinedButton.icon(
-        onPressed: () => openAccountDeletion(context),
+        onPressed: () => openAccountDeletion(context, s),
         icon: const Icon(Icons.person_remove_outlined),
-        label: const Text('Solicitar eliminación de cuenta'),
+        label: const Text('Eliminar mi cuenta'),
       ),
       TextButton.icon(
         onPressed: () => run(() async {

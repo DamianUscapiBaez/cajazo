@@ -290,6 +290,29 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             } else result.notImplemented()
         }
+        Payments.wake(applicationContext)
+        MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/payments").setMethodCallHandler { call, result ->
+            val app = applicationContext
+            when (call.method) {
+                "status" -> result.success(Payments.status(app))
+                "recent" -> result.success(Payments.recent(app))
+                "use" -> { Payments.use(app, call.arguments<List<String>>() ?: emptyList()); result.success(null) }
+                "share" -> {
+                    Payments.share(app, call.argument<String>("url") ?: "",
+                        call.argument<String>("key") ?: "", call.argument<String>("token") ?: "")
+                    result.success(null)
+                }
+                "stop" -> { Payments.stopSharing(app); result.success(null) }
+                "settings" -> try {
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); result.success(null)
+                } catch (e: Exception) { result.error("PAY", e.message, null) }
+                "details" -> try {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.fromParts("package", packageName, null))); result.success(null)
+                } catch (e: Exception) { result.error("PAY", e.message, null) }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/printer").setMethodCallHandler { call, result ->
             when (call.method) {
                 "scan" -> allowed(true, result) { beginScan(result) }

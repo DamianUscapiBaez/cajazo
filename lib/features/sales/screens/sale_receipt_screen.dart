@@ -11,14 +11,15 @@ import 'package:pos_pro/shared/widgets/app_dialog.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
 import 'package:pos_pro/shared/widgets/document_preview.dart';
+import 'package:pos_pro/shared/widgets/product_image.dart';
 import 'package:pos_pro/shared/widgets/register_ui.dart';
 
 /// Presenta el resumen sin desmontar la navegación en pantallas amplias.
 Future<void> showSaleReceipt(BuildContext context, {
   required Data sale, required Data printer, bool completed = false,
-  Future<bool> Function(String,bool)? onVoid, Future<bool> Function()? onCorrect, List<String> customers = const [],
+  Future<bool> Function(String,bool)? onVoid, Future<bool> Function()? onCorrect, Future<bool> Function()? onPaid, List<String> customers = const [],
 }) async {
-  final screen = SaleReceiptScreen(sale: sale, printer: printer, completed: completed, onVoid:onVoid,onCorrect:onCorrect,customers:customers);
+  final screen = SaleReceiptScreen(sale: sale, printer: printer, completed: completed, onVoid:onVoid,onCorrect:onCorrect,onPaid:onPaid,customers:customers);
   if (AppLayout.desk(context)) {
     await showDialog<void>(context: context, builder: (ctx) => Dialog(
       clipBehavior: Clip.antiAlias,
@@ -34,9 +35,9 @@ class SaleReceiptScreen extends StatefulWidget {
   final Data sale, printer;
   final bool completed;
   final Future<bool> Function(String,bool)? onVoid;
-  final Future<bool> Function()? onCorrect;
+  final Future<bool> Function()? onCorrect, onPaid;
   final List<String> customers;
-  const SaleReceiptScreen({super.key, required this.sale, required this.printer, this.completed = false,this.onVoid,this.onCorrect,this.customers=const []});
+  const SaleReceiptScreen({super.key, required this.sale, required this.printer, this.completed = false,this.onVoid,this.onCorrect,this.onPaid,this.customers=const []});
   @override
   State<SaleReceiptScreen> createState() => _SaleReceiptScreenState();
 }
@@ -99,6 +100,33 @@ class _SaleReceiptScreenState extends State<SaleReceiptScreen> {
       if (ok && mounted) Navigator.pop(context);
     });
   }
+  /// Venta cobrada con una foto: falta ver que el dinero llegó.
+  Widget _pendingPayment() {
+    final theme = Theme.of(context);
+    final raw = '${(sale['paymentProof'] as Map?)?['image'] ?? ''}';
+    return Card(margin: const EdgeInsets.only(bottom: 16), child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Align(alignment: Alignment.centerLeft,
+          child: StatusPill('Por confirmar', tone: StatusTone.warning)),
+        const SizedBox(height: 8),
+        Text('Revisa en tu Yape, Plin o banco que el dinero llegó.', style: theme.textTheme.bodyMedium),
+        if (raw.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          SizedBox(height: 280, child: InteractiveViewer(child: StoredImage(raw, cacheWidth: 900))),
+        ],
+        if (widget.onPaid != null) ...[
+          const SizedBox(height: 12),
+          FilledButton.icon(onPressed: busy ? null : () => perform(() async {
+            if (await widget.onPaid!() && mounted) Navigator.pop(context);
+          }), icon: const Icon(Icons.check), label: const Text('El pago sí llegó')),
+          const SizedBox(height: 4),
+          Text('Si no llegó, anula la venta más abajo.', textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall),
+        ],
+      ])));
+  }
+
   /// Rótulo a la izquierda y valor pegado al borde derecho.
   Widget _line(String label, String value, {String? detail, bool strong = false}) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),
@@ -128,6 +156,7 @@ class _SaleReceiptScreenState extends State<SaleReceiptScreen> {
         if (voided) Padding(padding: const EdgeInsets.only(top: 8), child: Center(
           child: StatusPill("Anulada · ${sale['voidReason'] ?? ''}", tone: StatusTone.danger))),
         const SizedBox(height: 12),
+        if (!voided && sale['paymentPending'] == true) _pendingPayment(),
         TicketCard(child: Column(children: [
           for (final entry in {'Cliente':sale['customer'], 'Vendedor':sale['seller'], 'Caja':sale['box']}.entries) _line(entry.key, '${entry.value ?? "—"}'),
           const TicketDivider(),

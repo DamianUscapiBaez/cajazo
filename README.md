@@ -2,7 +2,7 @@
 
 Punto de venta para bodegas y pequeños negocios, hecho en Flutter. Un producto de **NURIA**.
 
-Versión **1.32.7+59** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
+Versión **1.34.1+63** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
 
 **Contenido**
 
@@ -130,7 +130,7 @@ Nunca pongas claves privadas ni `service-role` dentro de la app.
 
 ### Yape y Plin
 
-Al cobrar se muestra tu QR y puedes anotar el código de seguridad o el número de operación. Sale en el recibo y se busca en Historial. **La app no confirma el pago sola:** revisa que el dinero llegó a tu propio Yape o Plin.
+Al cobrar se muestra tu QR y puedes anotar el código de seguridad o el número de operación. Sale en el recibo y se busca en Historial. En **Ajustes, Métodos de pago** se activa la lectura de avisos de Yape y Plin: el pago aparece al cobrar, también en la web o en otro celular con la misma cuenta. Si no se puede comprobar, se guarda una foto y la venta queda **Por confirmar** en Historial.
 
 ### Cotizaciones y crédito
 

@@ -13,6 +13,7 @@ mixin RegisterModule on WorkspaceState {
   @override
   Future<void> shift(String name) => openCashScreen(initialBox: name, forCheckout: s.session(name) == null);
 
+  /// Solo al cobrar sin caja abierta: se abre encima y vuelve al cobro.
   Future<void> openCashScreen({String? initialBox, bool forCheckout = false}) async {
     if (cashRouteActive) return;
     cashRouteActive = true;
