@@ -13,10 +13,6 @@ abstract final class AppFeatures {
   /// exista queda oculto; se activa con --dart-define=ENABLE_WEB_CATALOG=true.
   static const webCatalog = bool.fromEnvironment('ENABLE_WEB_CATALOG', defaultValue: false);
 
-  /// Planes de pago con precios de muestra: ocultos hasta que se puedan comprar.
-  /// Se ven con --dart-define=ENABLE_PLANS=true.
-  static const plans = bool.fromEnvironment('ENABLE_PLANS', defaultValue: false);
-
   static void requirePdf() {
     if (!pdfAvailable) throw StateError(pdfUnavailable);
   }

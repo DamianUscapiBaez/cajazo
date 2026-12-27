@@ -1,8 +1,8 @@
 # Cajazo · POS PRO
 
-Punto de venta para bodegas y pequeños negocios, hecho en Flutter.
+Punto de venta para bodegas y pequeños negocios, hecho en Flutter. Un producto de **NURIA**.
 
-Versión **1.25.2+37** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
+Versión **1.27.0+41** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
 
 **Contenido**
 
@@ -72,7 +72,7 @@ Los datos se pierden de vista, o se borran, si haces esto:
 | Acción | Qué pasa |
 | --- | --- |
 | Desinstalar la app | Android borra los datos guardados. |
-| Cambiar el identificador `com.cajazo.app` | Android la toma como otra app, sin tus datos. |
+| Cambiar el identificador `com.runia.cajazo` | Android la toma como otra app, sin tus datos. |
 | Cambiar la clave de firma | No se puede instalar encima de la versión anterior. |
 | Cambiar el dominio, puerto o protocolo de la web | El navegador abre una base vacía. La anterior sigue en la dirección antigua. |
 
@@ -80,18 +80,19 @@ Los datos se pierden de vista, o se borran, si haces esto:
 
 ### Android
 
-1. Crea tu clave una sola vez con `bash tool/clave.sh`. En Windows, sigue `deploy/key.properties.example`.
-2. Genera los APK:
+1. Copia `deploy/key.properties.example` a `android/key.properties`.
+2. Crea tu clave con el comando que trae ese archivo y completa los datos.
+3. Genera los APK:
 
 ```bash
 flutter build apk --release --split-per-abi
 ```
 
-Sin la clave, el APK sale firmado solo para pruebas y no sirve para publicar. Guarda una copia del `.jks`: sin él no podrás actualizar la app ya instalada. No lo compartas ni lo subas a un repositorio.
+Sin la clave, el APK sale sin firmar. Guarda una copia del `.jks`: sin él no podrás actualizar la app ya instalada. No lo compartas ni lo subas a un repositorio.
 
 ### Google Play
 
-Con la clave lista, `bash tool/celular.sh tienda` genera el `.aab` que se sube a Play Console. En `tienda/` están el ícono, el gráfico, los textos y la política de privacidad. Cada subida necesita un número mayor después del `+` en `pubspec.yaml`.
+Sigue [PUBLICAR_GOOGLE_PLAY.md](PUBLICAR_GOOGLE_PLAY.md). Con la clave lista y las páginas legales configuradas mediante `python3 tool/preparar_play.py --modo local`, `bash tool/celular.sh tienda` genera el `.aab`. En `tienda/` están el ícono, el gráfico y los textos de la ficha. El asistente genera la política en `tienda/publicar/`. Cuando la nube esté lista, usa `--modo nube`. Cada actualización necesita un número mayor después del `+` en `pubspec.yaml`.
 
 ### Web
 
@@ -108,7 +109,6 @@ El resultado queda en `deploy/web/` y se publica sobre HTTPS. Usa siempre estos 
 | --- | --- | --- |
 | `ENABLE_PDF_WEB` | `true` | Ver, descargar e imprimir PDF en la web. |
 | `ENABLE_WEB_CATALOG` | `false` | Catálogo web. Actívalo cuando tengas un dominio HTTPS. |
-| `ENABLE_PLANS` | `false` | Pantalla de planes con precios de muestra. |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | vacío | Cuenta y eventos en la nube. |
 
 Ejemplo: `flutter build web --release --dart-define=ENABLE_PDF_WEB=false`
@@ -300,7 +300,9 @@ El entorno donde se preparó esta entrega no tiene Flutter. Se revisaron la estr
 
 | Versión | Cambios principales |
 | --- | --- |
-| **1.25** | Pantalla de inicio nueva e ID `com.cajazo.app` para Google Play. |
+| **1.27** | Nuevo diseño de los datos del negocio, con logo y campos con ícono. |
+| **1.26** | Pide los datos del negocio al empezar y permite recuperar una copia. |
+| **1.25** | Pantalla de inicio nueva e ID `com.runia.cajazo` para Google Play. |
 | **1.24** | Escáner y cambios de pantalla más rápidos. |
 | **1.23** | Escáner con cámara, lista y total en una sola pantalla. Barra celeste con letras blancas y toldo de tres colores. |
 | **1.22** | Diseño Toldo, colores nuevos, logo e íconos. La tablet conserva el formato del celular. |
@@ -339,7 +341,6 @@ bash tool/celular.sh debug -d R5CN20KZNHK        # abrir en el celular
 bash tool/celular.sh limpiar -d R5CN20KZNHK      # borrar lo compilado y abrir
 bash tool/celular.sh perfil -d R5CN20KZNHK       # medir el consumo real
 bash tool/celular.sh apk                         # APK final de 64 bits
-bash tool/clave.sh                               # crear la clave de firma (una vez)
 bash tool/celular.sh tienda                      # archivo .aab para Google Play
 ```
 

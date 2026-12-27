@@ -11,14 +11,10 @@ val releaseSigningFile = rootProject.file("key.properties")
 if (releaseSigningFile.exists()) {
     releaseSigningFile.inputStream().use { releaseSigning.load(it) }
 }
-// La clave solo cuenta si tiene contraseña y el archivo existe.
-val releaseKey = releaseSigning.getProperty("storeFile")?.trim().orEmpty()
-val hasReleaseKey = releaseKey.isNotEmpty() && rootProject.file(releaseKey).exists() &&
-    listOf("storePassword", "keyAlias", "keyPassword").all { !releaseSigning.getProperty(it).isNullOrBlank() }
 
 android {
     namespace = "com.pospro.pos_pro"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = maxOf(flutter.compileSdkVersion, 36)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -27,11 +23,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.cajazo.app"
+        applicationId = "com.runia.cajazo"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = maxOf(flutter.targetSdkVersion, 36)
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
@@ -41,9 +37,9 @@ android {
     }
 
     signingConfigs {
-        if (hasReleaseKey) {
+        if (releaseSigningFile.exists()) {
             create("release") {
-                storeFile = rootProject.file(releaseKey)
+                storeFile = rootProject.file(requireNotNull(releaseSigning.getProperty("storeFile")))
                 storePassword = requireNotNull(releaseSigning.getProperty("storePassword"))
                 keyAlias = requireNotNull(releaseSigning.getProperty("keyAlias"))
                 keyPassword = requireNotNull(releaseSigning.getProperty("keyPassword"))
@@ -53,9 +49,8 @@ android {
 
     buildTypes {
         release {
-            // Sin tu clave, `flutter run --release` usa la de pruebas: sirve para tu
-            // celular, pero Google Play no la acepta. Créala con: bash tool/clave.sh
-            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
+            // Never sign a production release with the debug key.
+            signingConfig = if (releaseSigningFile.exists()) signingConfigs.getByName("release") else null
         }
     }
 }

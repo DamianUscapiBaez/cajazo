@@ -10,6 +10,8 @@ import 'package:pos_pro/app/workspace_state.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/account/screens/welcome.dart';
 import 'package:pos_pro/features/settings/screens/company_settings_screen.dart';
+import 'package:pos_pro/features/settings/screens/privacy_screen.dart';
+import 'package:pos_pro/services/sync/cloud_connection.dart' show playRelease;
 import 'package:pos_pro/features/settings/screens/payment_methods_screen.dart';
 import 'package:pos_pro/features/settings/widgets/photo_settings_card.dart';
 import 'package:pos_pro/features/subscriptions/repositories/plan_usage_repository.dart';
@@ -259,7 +261,7 @@ mixin SettingsModule on WorkspaceState {
       (5, stack([
     section('Mi cuenta'),
     accountCard(),
-    if (AppFeatures.plans) _settingsGroup([
+    if (!playRelease) _settingsGroup([
       _setting(
         Icons.workspace_premium_outlined,
         'Planes y dispositivos',
@@ -432,6 +434,15 @@ mixin SettingsModule on WorkspaceState {
       ])),
       (6, stack([
     section('Datos y seguridad'),
+
+    _settingsGroup([
+      _setting(
+        Icons.privacy_tip_outlined,
+        'Política de privacidad',
+        'Datos, permisos y contacto',
+        () => openPrivacy(context),
+      ),
+    ]),
 
     realtimeCard(),
 

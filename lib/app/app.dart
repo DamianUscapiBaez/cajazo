@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:pos_pro/data/store.dart';
+import 'package:pos_pro/features/account/screens/business_setup_screen.dart';
 import 'package:pos_pro/features/account/screens/welcome.dart';
 import 'package:pos_pro/features/catalog/screens/public_catalog_screen.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart';
@@ -181,6 +182,8 @@ class _App extends State<PosProApp> {
               if (mounted) setState(() {});
             },
           )
+        : widget.showWelcome && needsBusinessSetup(s)
+        ? BusinessSetupScreen(shop: s, onDone: () => setState(() {}))
         : KeyedSubtree(
             key: ValueKey(s.workspace),
             child: PosShell(s, () => setState(() {})),

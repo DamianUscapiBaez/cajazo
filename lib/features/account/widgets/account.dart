@@ -12,6 +12,7 @@ import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/account/screens/welcome.dart';
 import 'package:pos_pro/services/documents/documents.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart';
+import 'package:pos_pro/features/settings/screens/privacy_screen.dart';
 import 'package:pos_pro/shared/components.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
 import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
@@ -73,7 +74,7 @@ mixin AccountsModule on WorkspaceState {
             return;
           await cloud!.auth.signInWithOAuth(
             OAuthProvider.google,
-            redirectTo: kIsWeb ? null : 'com.cajazo.app://auth',
+            redirectTo: kIsWeb ? null : 'com.runia.cajazo://auth',
             authScreenLaunchMode: kIsWeb
                 ? LaunchMode.platformDefault
                 : LaunchMode.externalApplication,
@@ -104,6 +105,11 @@ mixin AccountsModule on WorkspaceState {
         onPressed: () => run(cloudRestore),
         icon: const Icon(Icons.cloud_download_outlined),
         label: const Text('Recuperar copia de la nube'),
+      ),
+      OutlinedButton.icon(
+        onPressed: () => openAccountDeletion(context),
+        icon: const Icon(Icons.person_remove_outlined),
+        label: const Text('Solicitar eliminación de cuenta'),
       ),
       TextButton.icon(
         onPressed: () => run(() async {

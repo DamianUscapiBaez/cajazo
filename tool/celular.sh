@@ -24,10 +24,22 @@ case "$modo" in
   perfil)  orden=(flutter run --profile) ;;
   apk)     orden=(flutter build apk --release --target-platform android-arm64) ;;
   tienda)
-    if ! grep -Eq '^storePassword=.+' android/key.properties 2>/dev/null || [ ! -f android/cajazo.jks ]; then
-      echo "Falta tu clave de firma. Créala con: bash tool/clave.sh"; exit 1
-    fi
-    orden=(flutter build appbundle --release) ;;
+    [ -f android/key.properties ] || { echo "Falta android/key.properties. Sigue PUBLICAR_GOOGLE_PLAY.md, sección 1."; exit 1; }
+    # Comprueba la ruta habitual antes de que Gradle invierta minutos en compilar.
+    firma="$(sed -n 's/^[[:space:]]*storeFile[[:space:]]*=[[:space:]]*//p' android/key.properties | head -n 1 | tr -d '\r')"
+    [ -n "$firma" ] || { echo "Falta storeFile en android/key.properties."; exit 1; }
+    case "$firma" in /*) ruta_firma="$firma" ;; *) ruta_firma="android/$firma" ;; esac
+    [ -f "$ruta_firma" ] || { echo "No encuentro la clave de firma: $ruta_firma. Busca tu clave original; no generes otra si ya publicaste."; exit 1; }
+    [ -f tienda/play-defines.json ] || { echo "Primero ejecuta: python3 tool/preparar_play.py --modo local"; exit 1; }
+    python3 tool/preparar_play.py --validar
+    # Evita que una bandera extra cambie el modo de nube sin actualizar las
+    # páginas legales generadas para la versión.
+    for arg in "$@"; do
+      case "$arg" in
+        --dart-define*) echo "Configura las opciones de publicación con tool/preparar_play.py."; exit 1 ;;
+      esac
+    done
+    orden=(flutter build appbundle --release --dart-define-from-file=tienda/play-defines.json) ;;
   *) echo "Modo desconocido: $modo. Usa debug, limpiar, perfil, apk o tienda."; exit 2 ;;
 esac
 command -v flutter >/dev/null || { echo "No encuentro el comando flutter en esta terminal."; exit 1; }

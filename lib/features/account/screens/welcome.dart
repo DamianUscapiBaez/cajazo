@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:pos_pro/app/theme.dart';
+import 'package:pos_pro/features/settings/screens/privacy_screen.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart';
 import 'package:pos_pro/shared/components.dart';
 import 'package:pos_pro/shared/error_text.dart';
@@ -18,7 +19,7 @@ Future<void> googleLogin() async {
     throw StateError('El acceso con Google no está disponible en esta versión.');
   await cloud!.auth.signInWithOAuth(
     OAuthProvider.google,
-    redirectTo: kIsWeb ? null : 'com.cajazo.app://auth',
+    redirectTo: kIsWeb ? null : 'com.runia.cajazo://auth',
     authScreenLaunchMode: kIsWeb
         ? LaunchMode.platformDefault
         : LaunchMode.externalApplication,
@@ -58,7 +59,7 @@ class _EmailAccessState extends State<_EmailAccess> {
         final result = await cloud!.auth.signUp(
           email: email.text.trim(),
           password: password.text,
-          emailRedirectTo: kIsWeb ? null : 'com.cajazo.app://auth',
+          emailRedirectTo: kIsWeb ? null : 'com.runia.cajazo://auth',
         );
         if (!mounted) return;
         if (result.session == null) {
@@ -202,20 +203,10 @@ class _WelcomeState extends State<WelcomeScreen> {
     final roomy = size.width >= 600;
     final top = MediaQuery.paddingOf(context).top;
     final awning = top + (size.height * .36).clamp(130.0, 330.0);
-    final still = MediaQuery.disableAnimationsOf(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
       child: Scaffold(body: CustomScrollView(slivers: [
-        // La tienda abre: el toldo baja una sola vez al entrar.
-        SliverToBoxAdapter(child: ExcludeSemantics(child: SizedBox(
-          height: awning, width: double.infinity,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: still ? 1 : .45, end: 1),
-            duration: const Duration(milliseconds: 420),
-            curve: Curves.easeOutCubic,
-            builder: (_, open, _) => CustomPaint(painter: _StoreAwning(
-              shape: AwningShape.of(context), cornice: cs.onPrimaryFixed,
-              corniceHeight: top + 10, open: open)))))),
+        SliverToBoxAdapter(child: StoreAwning(height: awning)),
         SliverFillRemaining(hasScrollBody: false, child: SafeArea(top: false,
           child: Center(child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
@@ -231,31 +222,58 @@ class _WelcomeState extends State<WelcomeScreen> {
                 const SizedBox(height: 32),
                 // En celular el botón queda al alcance del pulgar.
                 if (!roomy) const Spacer(),
-                ChargeButton(label: online ? 'Empezar sin cuenta' : 'Empezar a vender',
+                if (!online) ChargeButton(label: 'Empezar a vender',
                   onPressed: busy ? null : () => execute(widget.onGuest)),
-                // Sin nube no se muestran botones que no harían nada.
+                // Google y correo aparecen cuando la nube está configurada.
                 if (online) ...[
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                  FilledButton(
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56),
+                      textStyle: displayType(18, height: 1.2)),
                     onPressed: busy ? null : () => execute(googleLogin),
-                    icon: const Text('G', style: TextStyle(fontSize: 19,
-                      fontWeight: FontWeight.w700, color: googleBlue)),
-                    label: const Text('Continuar con Google')),
-                  TextButton(onPressed: busy ? null : () => emailLogin(context),
+                    child: const Text('Continuar con Google')),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56),
+                      textStyle: displayType(17, height: 1.2)),
+                    onPressed: busy ? null : () => emailLogin(context),
                     child: const Text('Usar mi correo')),
                 ],
                 if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
                   child: Text(error!, textAlign: TextAlign.center,
                     style: TextStyle(color: cs.error))),
                 const SizedBox(height: 16),
-                Text(online ? 'Sin cuenta, tus datos quedan solo en este equipo.'
+                Text(online ? 'Después puedes vender sin Internet.'
                     : 'Sin registro y sin Internet. Tus datos quedan en este equipo.',
                   textAlign: TextAlign.center, style: muted),
+                TextButton(
+                  onPressed: () => openPrivacy(context),
+                  child: const Text('Política de privacidad'),
+                ),
                 if (roomy) const Spacer(),
               ])))))),
       ])),
     );
+  }
+}
+
+/// Toldo grande de las pantallas de entrada: baja una sola vez al abrir.
+class StoreAwning extends StatelessWidget {
+  final double height;
+  const StoreAwning({super.key, required this.height});
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    return ExcludeSemantics(child: SizedBox(
+      height: height, width: double.infinity,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: still ? 1 : .45, end: 1),
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutCubic,
+        builder: (_, open, _) => CustomPaint(painter: _StoreAwning(
+          shape: AwningShape.of(context),
+          cornice: Theme.of(context).colorScheme.onPrimaryFixed,
+          corniceHeight: MediaQuery.paddingOf(context).top + 10, open: open)))));
   }
 }
 

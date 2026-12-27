@@ -106,6 +106,17 @@ void main() {
     await tester.tap(guest);
     await tester.pumpAndSettle();
     expect(store.data['guestAccepted'], true);
+    // Antes de vender pide los datos del negocio; el nombre es obligatorio.
+    Future<void> press(String label) async {
+      await tester.ensureVisible(find.text(label));
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+    await press('Empezar a vender');
+    expect(find.text('Escribe el nombre de tu negocio'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, 'Bodega Prueba');
+    await press('Empezar a vender');
+    expect((store.data['company'] as Map)['name'], 'Bodega Prueba');
     expect(find.text('Punto de venta'), findsOneWidget);
   });
 }
