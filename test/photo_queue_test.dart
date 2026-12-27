@@ -25,6 +25,18 @@ String sample() {
 }
 
 void main() {
+  test('Aclarar sube la luz y deja el blanco en blanco', () {
+    final dark = img.Image(width: 16, height: 16);
+    img.fill(dark, color: img.ColorRgb8(60, 60, 60));
+    expect(suggestedLight(dark), greaterThan(.8));
+    lightenPhoto(dark, 1);
+    expect(dark.getPixel(0, 0).r, greaterThan(95));
+    final white = img.Image(width: 16, height: 16);
+    img.fill(white, color: img.ColorRgb8(255, 255, 255));
+    lightenPhoto(white, 1);
+    expect(white.getPixel(0, 0).r, 255);
+  });
+
   test('Compresión conserva proporción y limita peso', () {
     final raw = renderPhoto({'source': sample(), 'size': 512});
     final bytes = base64Decode(raw);

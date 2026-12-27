@@ -3,7 +3,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/features/settings/screens/privacy_screen.dart';
@@ -13,18 +12,6 @@ import 'package:pos_pro/shared/error_text.dart';
 import 'package:pos_pro/shared/widgets/app_dialog.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/register_ui.dart';
-
-Future<void> googleLogin() async {
-  if (cloud == null)
-    throw StateError('El acceso con Google no está disponible en esta versión.');
-  await cloud!.auth.signInWithOAuth(
-    OAuthProvider.google,
-    redirectTo: kIsWeb ? null : 'com.runia.cajazo://auth',
-    authScreenLaunchMode: kIsWeb
-        ? LaunchMode.platformDefault
-        : LaunchMode.externalApplication,
-  );
-}
 
 Future<void> emailLogin(BuildContext context) async {
   if (cloud == null) {

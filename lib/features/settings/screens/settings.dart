@@ -412,6 +412,14 @@ mixin SettingsModule on WorkspaceState {
       ),
       SwitchListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+        secondary: const ToneIcon(Icons.notifications_outlined),
+        title: const Text('Avisos de inventario'),
+        subtitle: const Text('Al momento y un resumen cada mañana, aunque la app esté cerrada.'),
+        value: s.data['stockNotices'] != false,
+        onChanged: (value) => save(() => s.data['stockNotices'] = value),
+      ),
+      SwitchListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
         secondary: const ToneIcon(Icons.volume_up_outlined),
         title: const Text('Sonidos de venta'),
         subtitle: const Text('Al agregar, escanear y cobrar.'),

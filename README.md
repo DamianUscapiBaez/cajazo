@@ -2,7 +2,7 @@
 
 Punto de venta para bodegas y pequeños negocios, hecho en Flutter. Un producto de **NURIA**.
 
-Versión **1.27.1+42** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
+Versión **1.31.1+49** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
 
 **Contenido**
 
@@ -300,6 +300,10 @@ El entorno donde se preparó esta entrega no tiene Flutter. Se revisaron la estr
 
 | Versión | Cambios principales |
 | --- | --- |
+| **1.31** | Códigos de barras a la vista y en grande. |
+| **1.30** | Avisos de inventario con la app cerrada. |
+| **1.29** | Editor de fotos: recortar, aclarar y quitar fondo. |
+| **1.28** | Google sin navegador y recuperación del negocio desde la cuenta. |
 | **1.27** | Nuevo diseño de los datos del negocio, con logo y campos con ícono. |
 | **1.26** | Pide los datos del negocio al empezar y permite recuperar una copia. |
 | **1.25** | Pantalla de inicio nueva e ID `com.runia.cajazo` para Google Play. |

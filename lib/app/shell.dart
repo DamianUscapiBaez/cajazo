@@ -32,9 +32,11 @@ import 'package:pos_pro/features/settings/screens/settings.dart';
 import 'package:pos_pro/features/shipping/screens/shipping_labels.dart';
 import 'package:pos_pro/features/units/screens/units_screen.dart';
 import 'package:pos_pro/features/variants/screens/variants_screen.dart';
+import 'package:pos_pro/services/notifications/stock_alerts.dart';
 import 'package:pos_pro/services/photos/photo_queue.dart';
 import 'package:pos_pro/services/sounds/sounds.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart';
+import 'package:pos_pro/services/sync/cloud_copy.dart';
 import 'package:pos_pro/services/sync/live_events.dart';
 import 'package:pos_pro/services/sync/widgets/realtime.dart';
 import 'package:pos_pro/shared/error_text.dart';
@@ -88,6 +90,29 @@ class _Home extends WorkspaceState
     live = LiveEvents(s);
     unawaited(run(photos.load));
     live.start();
+    _stock; // Lo que ya estaba bajo al abrir no se vuelve a avisar.
+    _planCopy();
+  }
+
+  late final _stock = StockAlerts(s);
+  Timer? _copyTimer;
+  bool _copying = false;
+
+  /// Copia en la cuenta, en un momento sin uso y sin molestar si no hay Internet.
+  void _planCopy() {
+    if (cloudUser == null || s.data['cloudCopy'] != true) return;
+    _copyTimer?.cancel();
+    _copyTimer = Timer(const Duration(seconds: 20), () async {
+      if (_copying || busy || cloudUser == null || !cloudCopyDue(s.data, DateTime.now())) return;
+      _copying = true;
+      try {
+        await saveCloudCopy(s);
+      } catch (_) {
+        // Se reintenta con el siguiente cambio o al volver a la app.
+      } finally {
+        _copying = false;
+      }
+    });
   }
 
   /// Ajusta la prioridad del procesamiento fotográfico según la pantalla activa.
@@ -101,12 +126,16 @@ class _Home extends WorkspaceState
   void didChangeAppLifecycleState(AppLifecycleState state) {
     foreground = state == AppLifecycleState.resumed;
     _priority();
-    if (foreground) unawaited(live.flush());
+    if (foreground) {
+      unawaited(live.flush());
+      _planCopy();
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _copyTimer?.cancel();
     photos.dispose();
     live.dispose();
     super.dispose();
@@ -169,6 +198,8 @@ class _Home extends WorkspaceState
     try {
       await s.commit(edit, event: _eventForPage(cashRouteActive ? 8 : page));
       unawaited(live.flush());
+      _stock.check();
+      _planCopy();
       return true;
     } catch (e) {
       toast('Sin guardar · ${errorText(e)}');

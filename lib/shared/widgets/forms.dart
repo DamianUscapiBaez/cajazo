@@ -111,8 +111,8 @@ mixin FormsModule on WorkspaceState {
                               performance:
                                   s.data['photoMode'] as String? ?? 'light',
                             );
-                            if (ctx.mounted && spec != null)
-                              change('_photoSpec', spec);
+                            if (ctx.mounted && spec?['preview'] is String)
+                              change(k, spec!['preview'] as String);
                           },
                           icon: const Icon(Icons.crop_rotate),
                           label: Text(

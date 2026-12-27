@@ -1,5 +1,6 @@
 // Centro de etiquetas: agrupa productos y delega escrituras al coordinador.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:pos_pro/app/app_features.dart';
 import 'package:pos_pro/app/workspace_state.dart';
@@ -8,6 +9,7 @@ import 'package:pos_pro/services/documents/documents.dart';
 import 'package:pos_pro/shared/error_text.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
+import 'package:pos_pro/shared/widgets/barcode_view.dart';
 import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
 
 mixin BarcodesModule on WorkspaceState {
@@ -90,6 +92,79 @@ class _BarcodeCenterScreenState extends State<BarcodeCenterScreen> {
       })) throw StateError('No se guardaron los códigos');
     });
 
+  Widget groupHeader(MapEntry<String, List<Data>> group) {
+    final ready = group.value.where((p) => labelCodes(p).isNotEmpty).toList();
+    return Padding(padding: const EdgeInsets.only(top: 20, bottom: 4), child: Row(children: [
+      Checkbox(value: ready.isNotEmpty && ready.every((p) => selected.contains(id(p))),
+        onChanged: busy || ready.isEmpty ? null : (v) => selectGroup(group.value, v == true)),
+      const SizedBox(width: 4),
+      Expanded(child: Text(group.key, style: Theme.of(context).textTheme.titleMedium)),
+      Text(plural(group.value.length, 'producto'),
+        style: Theme.of(context).textTheme.bodySmall),
+    ]));
+  }
+
+  Widget productRow(Data p) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final codes = labelCodes(p);
+    final checked = selected.contains(id(p));
+    final title = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(productDisplayName(p), maxLines: 2, overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
+      if (codes.length > 1) Text('${codes.length} códigos', style: theme.textTheme.bodySmall),
+    ]);
+    final code = codes.isEmpty
+        ? OutlinedButton.icon(onPressed: busy ? null : () => createCodes([p]),
+            icon: const Icon(Icons.add), label: const Text('Generar código'))
+        : InkWell(borderRadius: BorderRadius.circular(12),
+            onTap: () => openCode(p), child: BarcodeView(codes.first));
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: checked ? cs.primary : cs.outlineVariant, width: checked ? 2 : 1)),
+      child: Padding(padding: const EdgeInsets.fromLTRB(4, 8, 12, 12),
+        child: LayoutBuilder(builder: (_, box) {
+          final check = Checkbox(value: checked,
+            onChanged: busy || codes.isEmpty ? null : (v) => selectGroup([p], v == true));
+          if (box.maxWidth >= 640) {
+            return Row(children: [check, const SizedBox(width: 4), Expanded(child: title),
+              const SizedBox(width: 16), SizedBox(width: 280, child: code)]);
+          }
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [check, const SizedBox(width: 4), Expanded(child: title)]),
+            const SizedBox(height: 4),
+            Padding(padding: const EdgeInsets.only(left: 8), child: code),
+          ]);
+        })));
+  }
+
+  /// Código en grande, para leerlo con otro celular o una pistola.
+  Future<void> openCode(Data p) => showDialog<void>(context: context, builder: (ctx) {
+    final theme = Theme.of(ctx);
+    return Dialog(insetPadding: const EdgeInsets.all(16), child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480),
+      child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Text(productDisplayName(p), style: theme.textTheme.titleLarge)),
+            IconButton(tooltip: 'Cerrar', onPressed: () => Navigator.pop(ctx),
+              icon: const Icon(Icons.close)),
+          ]),
+          for (final code in labelCodes(p)) ...[
+            const SizedBox(height: 12),
+            BarcodeView(code, height: 130, large: true),
+            Align(alignment: Alignment.centerRight, child: TextButton.icon(
+              onPressed: () => Clipboard.setData(ClipboardData(text: code)),
+              icon: const Icon(Icons.copy_outlined), label: const Text('Copiar número'))),
+          ],
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () { Navigator.pop(ctx); createCodes([p], alternate: true); },
+            icon: const Icon(Icons.add), label: const Text('Agregar otro código')),
+        ]))));
+  });
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -109,13 +184,19 @@ class _BarcodeCenterScreenState extends State<BarcodeCenterScreen> {
     final selectable = visible.where((p) => labelCodes(p).isNotEmpty).toList();
     final allChecked = selectable.isNotEmpty &&
         selectable.every((p) => selected.contains(id(p)));
+    // Una sola lista por partes: con mil productos solo se dibuja lo visible.
+    final rows = <Object>[
+      for (final group in groups.entries) ...[group, ...group.value],
+    ];
     final canOutput = !busy && AppFeatures.pdfAvailable && chosen.isNotEmpty;
     return Scaffold(
       appBar: AppBar(title: const Text('Códigos y etiquetas')),
       body: SafeArea(child: Center(child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1000),
-        child: ListView(padding: const EdgeInsets.all(16), children: [
-          Text('Selecciona los productos que deseas imprimir.',
+        child: CustomScrollView(slivers: [
+          SliverPadding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            sliver: SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Toca un código para verlo en grande. Marca los que quieras imprimir.',
             style: theme.textTheme.bodyMedium),
           const SizedBox(height: 16),
           TextField(enabled: !busy, onChanged: (v) => setState(() => query = v.trim().toLowerCase()),
@@ -145,33 +226,13 @@ class _BarcodeCenterScreenState extends State<BarcodeCenterScreen> {
           if (visible.isEmpty)
             const Card(child: CajazoEmpty(icon: Icons.qr_code_2,
               title: 'No hay productos que coincidan', detail: 'Cambia la búsqueda o la categoría.')),
-          for (final group in groups.entries) Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Card(child: ExpansionTile(
-              key: PageStorageKey(group.key),
-              initiallyExpanded: true,
-              title: Text(group.key, style: theme.textTheme.titleMedium),
-              subtitle: Text(plural(group.value.length, 'producto')),
-              leading: Checkbox(
-                value: group.value.any((p) => labelCodes(p).isNotEmpty) &&
-                  group.value.where((p) => labelCodes(p).isNotEmpty).every((p) => selected.contains(id(p))),
-                onChanged: busy || !group.value.any((p) => labelCodes(p).isNotEmpty)
-                  ? null : (v) => selectGroup(group.value, v == true),
-              ),
-              children: [
-                for (final p in group.value)
-                  CheckboxListTile(
-                    value: selected.contains(id(p)),
-                    onChanged: busy || labelCodes(p).isEmpty ? null : (v) => selectGroup([p], v == true),
-                    title: Text(productDisplayName(p)),
-                    subtitle: Text(labelCodes(p).isEmpty ? 'Sin código de barras' : labelCodes(p).join(' · ')),
-                    secondary: IconButton(tooltip: 'Generar código',
-                      onPressed: busy ? null : () => createCodes([p], alternate: true),
-                      icon: const Icon(Icons.add_circle_outline)),
-                  ),
-              ],
-            )),
-          ),
+        ]))),
+          SliverPadding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            sliver: SliverList.builder(itemCount: rows.length, itemBuilder: (_, index) {
+              final item = rows[index];
+              return item is MapEntry<String, List<Data>>
+                  ? groupHeader(item) : productRow(item as Data);
+            })),
         ]),
       ))),
       bottomNavigationBar: Material(

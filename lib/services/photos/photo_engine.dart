@@ -25,6 +25,8 @@ String renderPhoto(PhotoSpec job) {
   }
   if (job['enhance'] == true)
     img.adjustColor(photo, brightness: 1.05, contrast: 1.07);
+  final light = (job['light'] as num? ?? 0).toDouble();
+  if (light > 0) lightenPhoto(photo, light);
   // JPEG no admite transparencia: componer sobre blanco sin recortar el objeto.
   final rgb = img.Image(width: photo.width, height: photo.height);
   img.fill(rgb, color: img.ColorRgb8(255, 255, 255));
@@ -44,6 +46,33 @@ String renderPhoto(PhotoSpec job) {
       interpolation: img.Interpolation.average,
     );
   }
+}
+
+/// Ganancia y desplazamiento de "Aclarar". La vista previa usa los mismos.
+(double, double) lightCurve(double amount) {
+  final t = amount.clamp(0, 1).toDouble();
+  return (1 + .45 * t, 18 * t);
+}
+
+void lightenPhoto(img.Image photo, double amount) {
+  final (gain, lift) = lightCurve(amount);
+  num tone(num v) => (v * gain + lift).clamp(0, 255);
+  for (final p in photo) {
+    p..r = tone(p.r)..g = tone(p.g)..b = tone(p.b);
+  }
+}
+
+/// Cuánto aclarar según lo oscura que esté: nada si ya tiene buena luz.
+double suggestedLight(img.Image photo) {
+  var sum = 0.0, count = 0;
+  for (var y = 0; y < photo.height; y += 8) {
+    for (var x = 0; x < photo.width; x += 8) {
+      sum += photo.getPixel(x, y).luminance;
+      count++;
+    }
+  }
+  final mean = count == 0 ? 128 : sum / count;
+  return ((165 - mean) / 110).clamp(.15, 1).toDouble();
 }
 
 img.Image preparePhoto(img.Image source, PhotoSpec spec) {

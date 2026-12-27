@@ -2,9 +2,7 @@
 // Cajazo | Configuración de nube, cuentas y copias de seguridad.
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/app/workspace_state.dart';
@@ -12,6 +10,7 @@ import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/account/screens/welcome.dart';
 import 'package:pos_pro/services/documents/documents.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart';
+import 'package:pos_pro/services/sync/cloud_copy.dart';
 import 'package:pos_pro/features/settings/screens/privacy_screen.dart';
 import 'package:pos_pro/shared/components.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
@@ -51,25 +50,13 @@ mixin AccountsModule on WorkspaceState {
     else if (cloudUser == null) ...[
       GoogleButton(
         onPressed: () => run(() async {
-          if (cloud == null) {
-            toast(
-              'Configura SUPABASE_URL y SUPABASE_ANON_KEY. Consulta la guía del proyecto.',
-            );
-            return;
-          }
           if (!await confirm(
             '¿Continuar con Google?',
-            detail: 'Se abrirá un espacio de trabajo separado.',
+            detail: 'Podrás pasar los datos de este celular a tu cuenta.',
             action: 'Continuar',
           ))
             return;
-          await cloud!.auth.signInWithOAuth(
-            OAuthProvider.google,
-            redirectTo: kIsWeb ? null : 'com.runia.cajazo://auth',
-            authScreenLaunchMode: kIsWeb
-                ? LaunchMode.platformDefault
-                : LaunchMode.externalApplication,
-          );
+          await googleLogin();
         }),
       ),
       OutlinedButton.icon(
@@ -84,13 +71,22 @@ mixin AccountsModule on WorkspaceState {
           icon: const Icon(Icons.move_to_inbox_outlined),
           label: const Text('Traer datos de invitado'),
         ),
-      const Text(
-        'Puedes guardar o recuperar una copia en tu cuenta. No combina ventas de diferentes dispositivos.',
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: s.data['cloudCopy'] == true,
+        title: const Text('Copia automática en mi cuenta'),
+        subtitle: Text(_copyStatus()),
+        onChanged: (on) async {
+          if (await save(() => s.data['cloudCopy'] = on) && on) {
+            await run(() => saveCloudCopy(s));
+            refresh();
+          }
+        },
       ),
       OutlinedButton.icon(
         onPressed: () => run(cloudBackup),
         icon: const Icon(Icons.cloud_upload_outlined),
-        label: const Text('Copia en la nube'),
+        label: const Text('Guardar copia ahora'),
       ),
       OutlinedButton.icon(
         onPressed: () => run(cloudRestore),
@@ -109,13 +105,20 @@ mixin AccountsModule on WorkspaceState {
             action: 'Salir',
             icon: Icons.logout,
           ))
-            await cloud!.auth.signOut(scope: SignOutScope.local);
+            await cloudSignOut();
         }),
         icon: const Icon(Icons.logout),
         label: const Text('Cerrar sesión'),
       ),
     ],
   ]);
+
+  String _copyStatus() {
+    if (s.data['cloudCopy'] != true) return 'Apagada. Si pierdes el celular, pierdes tus datos.';
+    final last = DateTime.tryParse('${s.data['cloudCopyAt'] ?? ''}');
+    return last == null ? 'Se guardará cuando haya Internet.'
+        : 'Última copia: ${cloudCopyDate(last)}.';
+  }
 
   /// Permite trasladar datos del espacio invitado a la cuenta.
   @override
@@ -145,57 +148,36 @@ mixin AccountsModule on WorkspaceState {
   /// Guarda una copia del espacio de trabajo en la nube.
   @override
   Future<void> cloudBackup() async {
-    final client = cloud!, user = cloudUser!;
-    final existing = await client
-        .from('pos_backups')
-        .select('updated_at,version')
-        .eq('owner', user.id)
-        .maybeSingle();
-    if (!mounted) return;
-    if (!await confirm(
-      existing == null
-          ? '¿Subir una copia privada a tu cuenta Google?'
-          : '¿Reemplazar la copia de la nube del ${existing["updated_at"]}?',
-      action: existing == null ? 'Subir' : 'Reemplazar',
-      icon: Icons.cloud_upload_outlined,
-    ))
-      return;
-    final result = await client.rpc(
-      'save_pos_backup',
-      params: {'p_expected': existing?['version'] ?? 0, 'p_payload': s.data},
-    );
-    if (result != true)
-      throw StateError(
-        'La copia cambió desde otra sesión. Descárgala o inténtalo nuevamente.',
-      );
+    try {
+      await saveCloudCopy(s);
+    } on CloudCopyConflict {
+      if (!mounted || !await confirm(
+        '¿Reemplazar la copia de tu cuenta?',
+        detail: 'Otro equipo guardó una copia después. Se perderá esa versión.',
+        action: 'Reemplazar', danger: true, icon: Icons.cloud_upload_outlined)) return;
+      await saveCloudCopy(s, replace: true);
+    }
+    refresh();
     toast('Copia guardada en la nube');
   }
 
   /// Recupera una copia remota mediante el flujo de restauración.
   @override
   Future<void> cloudRestore() async {
-    final c = cloud!, user = cloudUser!;
-    final row = await c
-        .from('pos_backups')
-        .select('payload,updated_at')
-        .eq('owner', user.id)
-        .maybeSingle();
+    final copy = await findCloudCopy();
     if (!mounted) return;
-    if (row == null) {
+    if (copy == null) {
       toast('Aún no hay una copia');
       return;
     }
-    final data = decodeBackup(jsonEncode(row['payload']));
     if (await confirm(
-      '¿Restaurar copia del ${row["updated_at"]}? Reemplaza el espacio actual. Exporta primero una copia si tienes cambios.',
+      '¿Restaurar la copia del ${cloudCopyDate(copy.updatedAt)}? Reemplaza el espacio actual. Exporta primero una copia si tienes cambios.',
       action: 'Restaurar',
       danger: true,
       icon: Icons.restore,
     )) {
-      if (await save(() {
-        data['revision'] = s.data['revision'];
-        s.data = data;
-      })) {
+      final data = await readCloudCopy(s.data['revision'] as int);
+      if (await save(() => s.data = data)) {
         cart.clear();
         variableProducts.clear();
         activeQuote = null;

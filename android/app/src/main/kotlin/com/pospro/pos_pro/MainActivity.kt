@@ -10,16 +10,24 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
 import android.media.AudioAttributes
 import android.media.SoundPool
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
 import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -200,11 +208,61 @@ class MainActivity : FlutterActivity() {
         if (id in soundsReady) pool.play(id, 1f, 1f, 1, 0, 1f) else soundWaiting = id
     }
 
+    /** Separa el producto en el equipo y lo devuelve sobre fondo blanco. */
+    private fun cutout(bytes: ByteArray, result: MethodChannel.Result) {
+        val photo = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        if (photo == null) { result.error("PHOTO", "Foto inválida", null); return }
+        val segmenter = SubjectSegmentation.getClient(
+            SubjectSegmenterOptions.Builder().enableForegroundBitmap().build())
+        segmenter.process(InputImage.fromBitmap(photo, 0))
+            .addOnSuccessListener { found ->
+                val subject = found.foregroundBitmap
+                if (subject == null) result.error("EMPTY", "Sin producto", null)
+                else try {
+                    val clean = Bitmap.createBitmap(photo.width, photo.height, Bitmap.Config.ARGB_8888)
+                    Canvas(clean).apply { drawColor(Color.WHITE); drawBitmap(subject, 0f, 0f, null) }
+                    val out = ByteArrayOutputStream()
+                    clean.compress(Bitmap.CompressFormat.JPEG, 90, out)
+                    result.success(out.toByteArray())
+                } catch (e: Exception) { result.error("PHOTO", e.message, null) }
+            }
+            .addOnFailureListener { result.error("MODEL", it.message, null) }
+            .addOnCompleteListener { segmenter.close() }
+    }
+
+    // Avisos de stock. Al tocarlos se abre la app donde estaba.
+    private var pendingNotice: Pair<String, String>? = null
+
+    private fun showNotice(title: String, body: String) {
+        if (StockNotices.allowed(this)) { StockNotices.post(this, title, body); return }
+        val asking = pendingNotice != null
+        pendingNotice = title to body
+        if (!asking) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 722)
+    }
+
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/sound").setMethodCallHandler { call, result ->
             if (call.method == "play") { playSound(call.arguments as? String); result.success(null) }
             else result.notImplemented()
+        }
+        MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/photo").setMethodCallHandler { call, result ->
+            val bytes = call.arguments as? ByteArray
+            if (call.method != "cutout") result.notImplemented()
+            else if (bytes == null) result.error("PHOTO", "Foto inválida", null)
+            else try { cutout(bytes, result) } catch (e: Exception) { result.error("MODEL", e.message, null) }
+        }
+        MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/notify").setMethodCallHandler { call, result ->
+            if (call.method == "show") {
+                showNotice(call.argument<String>("title") ?: "Cajazo", call.argument<String>("body") ?: "")
+                result.success(null)
+            } else if (call.method == "remember") {
+                val title = call.argument<String>("title") ?: ""
+                StockNotices.remember(applicationContext, title, call.argument<String>("body") ?: "")
+                if (title.isNotEmpty() && pendingNotice == null && StockNotices.firstAsk(this))
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 722)
+                result.success(null)
+            } else result.notImplemented()
         }
         MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/printer").setMethodCallHandler { call, result ->
             when (call.method) {
@@ -244,6 +302,13 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 722) {
+            val notice = pendingNotice
+            pendingNotice = null
+            if (notice != null && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+                showNotice(notice.first, notice.second)
+            return
+        }
         if (requestCode == 721) {
             val result = permissionResult ?: return
             val action = permissionAction

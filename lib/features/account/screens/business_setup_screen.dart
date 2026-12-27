@@ -9,6 +9,8 @@ import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/photos/screens/photo_editor_screen.dart';
 import 'package:pos_pro/services/documents/documents.dart';
 import 'package:pos_pro/services/photos/photo_run.dart';
+import 'package:pos_pro/services/sync/cloud_connection.dart';
+import 'package:pos_pro/services/sync/cloud_copy.dart';
 import 'package:pos_pro/shared/error_text.dart';
 import 'package:pos_pro/shared/widgets/icon_field.dart';
 import 'package:pos_pro/shared/widgets/product_image.dart';
@@ -39,6 +41,65 @@ class _BusinessSetupState extends State<BusinessSetupScreen> {
   String logo = '';
   bool busy = false;
   String? error;
+
+  // Con cuenta, primero se busca si el negocio ya existe.
+  bool checking = false, recovering = false, fresh = false, unreachable = false, keepCopy = true;
+  CloudCopy? copy;
+  Shop? guest;
+
+  @override
+  void initState() {
+    super.initState();
+    if (cloudUser != null) lookUp();
+  }
+
+  Future<void> lookUp() async {
+    setState(() { checking = true; unreachable = false; error = null; });
+    try {
+      copy = await findCloudCopy().timeout(const Duration(seconds: 20));
+    } catch (_) {
+      unreachable = true;
+    }
+    try {
+      final local = Shop();
+      await local.load();
+      if (local.rows('products').isNotEmpty || local.rows('sales').isNotEmpty) guest = local;
+    } catch (_) { /* Sin datos anteriores en este equipo. */ }
+    if (!mounted) return;
+    // Con una copia y nada en este equipo no hay qué elegir: el negocio vuelve solo.
+    if (copy != null && guest == null) {
+      setState(() => recovering = true);
+      try {
+        await recover();
+        if (mounted) widget.onDone();
+        return;
+      } catch (e) {
+        error = errorText(e);
+      }
+      if (!mounted) return;
+    }
+    setState(() { checking = false; recovering = false; });
+  }
+
+  Future<bool> recover() async {
+    final shop = widget.shop;
+    final data = await readCloudCopy(shop.data['revision'] as int);
+    await shop.commit(() => shop.data = data);
+    return true;
+  }
+
+  /// Copia lo que ya había en este equipo; el original queda intacto.
+  Future<bool> adopt() async {
+    final shop = widget.shop;
+    final data = decodeBackup(jsonEncode(guest!.data));
+    await shop.commit(() {
+      data['revision'] = shop.data['revision'];
+      data['businessReady'] = true;
+      data['cloudCopy'] = keepCopy;
+      shop.data = data;
+    });
+    return true;
+  }
 
   @override
   void dispose() {
@@ -75,6 +136,7 @@ class _BusinessSetupState extends State<BusinessSetupScreen> {
         'address': address.text.trim(),
       };
       shop.data['businessReady'] = true;
+      if (cloudUser != null) shop.data['cloudCopy'] = keepCopy;
     });
     return true;
   }
@@ -122,6 +184,7 @@ class _BusinessSetupState extends State<BusinessSetupScreen> {
     Widget column(Widget child, EdgeInsets padding) => Center(heightFactor: 1,
       child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 560 + side * 2),
         child: Padding(padding: padding, child: child)));
+    final choosing = !fresh && (copy != null || guest != null || unreachable);
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false, centerTitle: false, titleSpacing: 0,
@@ -129,18 +192,26 @@ class _BusinessSetupState extends State<BusinessSetupScreen> {
         backgroundColor: cs.primaryFixed, foregroundColor: Colors.white,
         shape: AwningShape.of(context),
         title: SizedBox(width: double.infinity, child: column(
-          Align(alignment: Alignment.centerLeft, child: Text('Datos de tu negocio',
+          Align(alignment: Alignment.centerLeft, child: Text(checking || choosing ? 'Tu negocio' : 'Datos de tu negocio',
             style: displayType(large ? 32 : 24, color: Colors.white, height: 1.2))),
           EdgeInsets.symmetric(horizontal: side)))),
-      body: SafeArea(child: Column(children: [
+      body: SafeArea(child: checking
+        ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const CircularProgressIndicator(), const SizedBox(height: 16),
+            Text(recovering ? 'Recuperando ${copy!.business}…' : 'Buscando tu negocio…')]))
+        : choosing ? SingleChildScrollView(child: column(options(large),
+            EdgeInsets.fromLTRB(side, large ? 48 : 36, side, 24)))
+        : Column(children: [
         Expanded(child: SingleChildScrollView(
           child: column(AbsorbPointer(absorbing: busy, child: Form(key: formKey,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (cloudUser != null) accountRow(),
               Text('Aparecen en tus tickets.', style: theme.textTheme.bodyLarge?.copyWith(
                 fontSize: large ? 18 : 15.5, color: cs.onSurfaceVariant)),
               SizedBox(height: large ? 24 : 16),
               logoRow(large),
               ...fields(large),
+              if (cloudUser != null) copySwitch(),
               if (error != null) Padding(padding: const EdgeInsets.only(top: 16),
                 child: Text(error!, style: TextStyle(color: cs.error))),
               if (large) ...[const SizedBox(height: 36), start],
@@ -152,6 +223,90 @@ class _BusinessSetupState extends State<BusinessSetupScreen> {
         if (!large) Padding(padding: EdgeInsets.fromLTRB(side, 8, side, 16), child: start),
       ])),
     );
+  }
+
+  /// Cuenta con la que se entró, para corregirla antes de seguir.
+  Widget accountRow() {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      decoration: BoxDecoration(color: cs.primaryFixed.withValues(alpha: .18),
+        borderRadius: BorderRadius.circular(16)),
+      child: Row(children: [
+        Icon(Icons.account_circle, size: 30, color: cs.primary),
+        const SizedBox(width: 12),
+        Expanded(child: Text(cloudUser?.email ?? 'Tu cuenta', overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontWeight: FontWeight.w700, color: cs.onSurface))),
+        TextButton(onPressed: busy ? null : () => execute(() async {
+            await cloudSignOut();
+            return false;
+          }), child: const Text('Cambiar')),
+      ]));
+  }
+
+  Widget copySwitch() => Padding(padding: const EdgeInsets.only(top: 12),
+    child: SwitchListTile(contentPadding: EdgeInsets.zero, value: keepCopy,
+      onChanged: (on) => setState(() => keepCopy = on),
+      title: const Text('Guardar una copia en mi cuenta'),
+      subtitle: const Text('Para recuperar ventas, clientes y productos si cambias de celular.')));
+
+  /// El negocio ya existe en la cuenta o en este equipo.
+  Widget options(bool large) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final found = copy, local = guest;
+    final localName = local == null ? '' : '${(local.data['company'] as Map)['name'] ?? ''}';
+    final body = theme.textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant);
+    final tall = FilledButton.styleFrom(minimumSize: const Size.fromHeight(56),
+      textStyle: displayType(18, height: 1.2));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      accountRow(),
+      Align(alignment: Alignment.centerLeft, child: Container(width: 76, height: 76,
+        decoration: BoxDecoration(color: cs.primaryFixed, borderRadius: BorderRadius.circular(22)),
+        child: Icon(found == null && local == null
+            ? Icons.cloud_off_outlined : Icons.storefront_outlined,
+          size: 36, color: cs.onPrimaryFixed))),
+      const SizedBox(height: 20),
+      if (found != null) ...[
+        Text(found.business.isEmpty ? 'Encontramos tu negocio' : found.business,
+          style: displayType(large ? 36 : 30, color: cs.onSurface, height: 1.1)),
+        const SizedBox(height: 8),
+        Text('Copia del ${cloudCopyDate(found.updatedAt)}', style: body),
+        const SizedBox(height: 28),
+        FilledButton(style: tall, onPressed: busy ? null : () => execute(recover),
+          child: Text(busy ? 'Un momento…' : 'Recuperar mi negocio')),
+      ] else if (unreachable) ...[
+        Text('No pudimos buscar tu copia',
+          style: displayType(large ? 36 : 30, color: cs.onSurface, height: 1.1)),
+        const SizedBox(height: 8),
+        Text('Revisa tu Internet antes de empezar un negocio nuevo.', style: body),
+        const SizedBox(height: 28),
+        FilledButton(style: tall, onPressed: busy ? null : lookUp,
+          child: const Text('Buscar otra vez')),
+      ] else ...[
+        Text(localName.isEmpty ? 'Tu negocio' : localName,
+          style: displayType(large ? 36 : 30, color: cs.onSurface, height: 1.1)),
+        const SizedBox(height: 8),
+        Text('Está guardado en este equipo. Puedes pasarlo a tu cuenta.', style: body),
+        const SizedBox(height: 20),
+      ],
+      if (local != null) ...[
+        if (found != null || unreachable) const SizedBox(height: 24),
+        copySwitch(),
+        const SizedBox(height: 12),
+        if (found == null && !unreachable)
+          FilledButton(style: tall, onPressed: busy ? null : () => execute(adopt),
+            child: const Text('Usar estos datos'))
+        else
+          OutlinedButton(onPressed: busy ? null : () => execute(adopt),
+            child: const Text('Usar los datos de este equipo')),
+      ],
+      const SizedBox(height: 12),
+      TextButton(onPressed: busy ? null : () => setState(() => fresh = true),
+        child: const Text('Empezar un negocio nuevo')),
+      if (error != null) Text(error!, style: TextStyle(color: cs.error)),
+    ]);
   }
 
   Widget logoRow(bool large) {
