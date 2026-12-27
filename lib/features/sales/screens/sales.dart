@@ -541,6 +541,9 @@ mixin SalesModule on WorkspaceState {
       note: orderNote, credit: credit, saveCustomer: save,
       initialCustomer: s.rows('quotes').where((q) => q['id'] == activeQuote).firstOrNull?['customer']?.toString(),
       onComplete: (draft) => save(() {
+        // El sencillo entra antes que la venta, en el mismo guardado.
+        final fund = number(draft['changeFund']).round();
+        if (fund > 0) s.cashMove(draft['box'], fund, 'Sencillo para vuelto', type: 'Ingreso');
         committedSale = s.sell(cart, draft['box'], draft['seller'], draft['customer'],
           Map<String,int>.from(draft['payments']), credit: credit, quoteId: activeQuote,
           discount: number(draft['discount']).round(), note: '${draft['note'] ?? ''}',

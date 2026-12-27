@@ -230,14 +230,35 @@ class MainActivity : FlutterActivity() {
             .addOnCompleteListener { segmenter.close() }
     }
 
-    // Avisos de stock. Al tocarlos se abre la app donde estaba.
-    private var pendingNotice: Pair<String, String>? = null
+    // Avisos de stock. Tocarlos abre el inventario o la reposición.
+    private class Notice(val title: String, val body: String, val sku: String, val photo: ByteArray?)
+    private var pendingNotice: Notice? = null
+    private var notices: MethodChannel? = null
 
-    private fun showNotice(title: String, body: String) {
-        if (StockNotices.allowed(this)) { StockNotices.post(this, title, body); return }
+    private fun showNotice(notice: Notice) {
+        if (StockNotices.allowed(this)) {
+            StockNotices.post(this, notice.title, notice.body, notice.sku, notice.photo)
+            return
+        }
         val asking = pendingNotice != null
-        pendingNotice = title to body
+        pendingNotice = notice
         if (!asking) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 722)
+    }
+
+    /** Lo tocado en el aviso, una sola vez. Nulo si la app se abrió normal. */
+    private fun takeTarget(from: Intent?): String? {
+        if (from == null || from.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+        val target = from.getStringExtra(StockNotices.EXTRA)
+        from.removeExtra(StockNotices.EXTRA)
+        return target
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeTarget(intent)?.let { sku ->
+            getSystemService(android.app.NotificationManager::class.java)?.cancel(sku.hashCode())
+            notices?.invokeMethod("open", sku)
+        }
     }
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
@@ -252,10 +273,15 @@ class MainActivity : FlutterActivity() {
             else if (bytes == null) result.error("PHOTO", "Foto inválida", null)
             else try { cutout(bytes, result) } catch (e: Exception) { result.error("MODEL", e.message, null) }
         }
-        MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/notify").setMethodCallHandler { call, result ->
+        notices = MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/notify")
+        notices?.setMethodCallHandler { call, result ->
             if (call.method == "show") {
-                showNotice(call.argument<String>("title") ?: "Cajazo", call.argument<String>("body") ?: "")
+                showNotice(Notice(call.argument<String>("title") ?: "Cajazo",
+                    call.argument<String>("body") ?: "", call.argument<String>("sku") ?: "",
+                    call.argument<ByteArray>("photo")))
                 result.success(null)
+            } else if (call.method == "target") {
+                result.success(takeTarget(intent))
             } else if (call.method == "remember") {
                 val title = call.argument<String>("title") ?: ""
                 StockNotices.remember(applicationContext, title, call.argument<String>("body") ?: "")
@@ -306,7 +332,7 @@ class MainActivity : FlutterActivity() {
             val notice = pendingNotice
             pendingNotice = null
             if (notice != null && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
-                showNotice(notice.first, notice.second)
+                showNotice(notice)
             return
         }
         if (requestCode == 721) {

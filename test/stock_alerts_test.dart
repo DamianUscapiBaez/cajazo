@@ -12,9 +12,11 @@ void main() {
       {'sku': 'D', 'name': 'Sal', 'stock': 10, 'min': 5},
     ];
     expect(stockWarnings(shop).keys, ['A', 'B']);
-    expect(stockMessage([('Arroz', 'Stock bajo')]), ('Arroz', 'Stock bajo'));
-    expect(stockMessage([for (var i = 1; i < 8; i++) ('P$i', 'Agotado')]),
-      ('7 productos por revisar',
-        'P1: Agotado\nP2: Agotado\nP3: Agotado\nP4: Agotado\nP5: Agotado\ny 2 más'));
+    final notices = stockWarnings(shop);
+    expect(notices['A']!.title, 'Queda poco: Arroz');
+    expect(notices['A']!.detail, 'Te quedan 2 y tu mínimo es 5.');
+    expect(notices['B']!.title, 'Se agotó Azúcar');
+    expect(stockMessage(notices.values.toList()),
+      ('2 productos por reponer o revisar', 'Azúcar: agotado\nArroz: quedan 2'));
   });
 }

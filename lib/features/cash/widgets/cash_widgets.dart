@@ -50,7 +50,7 @@ class CashLine extends StatelessWidget {
       Expanded(child: Text(label, style: TextStyle(color: color,
         fontWeight: strong ? FontWeight.w700 : null))),
       const SizedBox(width: 12),
-      Flexible(child: Text(value, textAlign: TextAlign.end,
+      Expanded(child: Text(value, textAlign: TextAlign.end,
         style: TextStyle(fontWeight: FontWeight.w700, fontSize: strong ? 15 : 14, color: color))),
     ]),
   );

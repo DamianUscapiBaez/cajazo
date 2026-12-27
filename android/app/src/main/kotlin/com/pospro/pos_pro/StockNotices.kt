@@ -10,6 +10,14 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.drawable.Icon
 import android.os.Build
 import java.util.Calendar
 
@@ -28,7 +36,36 @@ object StockNotices {
     fun allowed(context: Context): Boolean = Build.VERSION.SDK_INT < 33 ||
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    fun post(context: Context, title: String, body: String, id: Int = title.hashCode()) {
+    const val EXTRA = "cajazo_stock"
+
+    private fun open(context: Context, target: String, code: Int): PendingIntent =
+        PendingIntent.getActivity(context, code,
+            Intent(context, MainActivity::class.java).putExtra(EXTRA, target)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    /** Foto cuadrada con esquinas suaves, como la muestra Android en sus avisos. */
+    private fun thumbnail(bytes: ByteArray?): Bitmap? = try {
+        val photo = bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+        if (photo == null) null else {
+            val size = 192
+            val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val area = RectF(0f, 0f, size.toFloat(), size.toFloat())
+            val scale = minOf(size.toFloat() / photo.width, size.toFloat() / photo.height)
+            val w = photo.width * scale
+            val h = photo.height * scale
+            Canvas(out).apply {
+                clipPath(Path().apply { addRoundRect(area, 36f, 36f, Path.Direction.CW) })
+                drawColor(Color.WHITE)
+                drawBitmap(photo, null, RectF((size - w) / 2, (size - h) / 2,
+                    (size + w) / 2, (size + h) / 2), Paint(Paint.FILTER_BITMAP_FLAG))
+            }
+            out
+        }
+    } catch (_: Exception) { null }
+
+    fun post(context: Context, title: String, body: String, sku: String = "",
+             photo: ByteArray? = null, id: Int = (sku.ifEmpty { title }).hashCode()) {
         if (!allowed(context)) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val builder = if (Build.VERSION.SDK_INT >= 26) {
@@ -42,16 +79,16 @@ object StockNotices {
             Notification.Builder(context).setPriority(Notification.PRIORITY_HIGH)
                 .setDefaults(Notification.DEFAULT_ALL)
         }
-        val open = PendingIntent.getActivity(context, 0,
-            Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        thumbnail(photo)?.let { builder.setLargeIcon(it) }
+        val action = if (sku.isEmpty()) open(context, "", 1) else open(context, sku, id)
+        builder.addAction(Notification.Action.Builder(null as Icon?,
+            if (sku.isEmpty()) "Ver inventario" else "Agregar stock", action).build())
         manager.notify(id, builder.setSmallIcon(R.drawable.ic_stat_cajazo)
             .setColor(0xFF0067AC.toInt()).setContentTitle(title)
             .setContentText(body.replace("\n", ", "))
             .setStyle(Notification.BigTextStyle().bigText(body))
             .setCategory(Notification.CATEGORY_REMINDER)
-            .setContentIntent(open).setAutoCancel(true).build())
+            .setContentIntent(open(context, "", 1)).setAutoCancel(true).build())
     }
 
     /** Guarda el pendiente de hoy. Vacío: no queda nada que recordar. */
@@ -69,7 +106,7 @@ object StockNotices {
 
     fun showSummary(context: Context) {
         val title = prefs(context).getString("title", "").orEmpty()
-        if (title.isNotEmpty()) post(context, title, prefs(context).getString("body", "").orEmpty(), SUMMARY_ID)
+        if (title.isNotEmpty()) post(context, title, prefs(context).getString("body", "").orEmpty(), id = SUMMARY_ID)
     }
 
     fun schedule(context: Context) {

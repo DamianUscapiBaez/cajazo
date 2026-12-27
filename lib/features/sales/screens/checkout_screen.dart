@@ -50,6 +50,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final codes = <String, TextEditingController>{};
   final selected = <String>{};
   bool percent = false, verified = false, busy = false;
+  // La persona confirmó que puso ese sencillo en la caja.
+  int fund = 0;
   String decimal(int amount) => (amount / 100).toStringAsFixed(2);
   int? get reduction => checkoutDiscount(widget.subtotal, discount.text, percent: percent);
   int get net => widget.subtotal - (reduction ?? 0);
@@ -66,6 +68,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Map<String, int> get payments => paymentDraft ?? {};
   int get cashDue => payments.entries.where((e) => cashMethod(e.key))
       .fold<int>(0, (a, e) => a + e.value);
+  int get inBox => number(widget.shop.session(box)?['cash']).round();
+  int get missing {
+    final entered = cashInput(received.text);
+    if (cashDue <= 0 || entered == null || widget.shop.session(box) == null) return 0;
+    return missingChange(received: entered, due: cashDue, inBox: inBox);
+  }
   bool get hasDigital => payments.keys.any((m) => !cashMethod(m));
   bool get valid => reduction != null && boxes.contains(box) &&
     widget.shop.names('staff').contains(seller) &&
@@ -74,6 +82,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       paymentDraft != null && amountSum(payments) == net &&
       (method != 'Mixto' || payments.length >= 2) &&
       (cashDue == 0 || (cashInput(received.text) ?? -1) >= cashDue) &&
+      (missing == 0 || fund == missing) &&
       (!hasDigital || verified));
 
   @override
@@ -101,6 +110,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       try { opened = await widget.ensureOpen(box); }
       finally { if (mounted) setState(() => busy = false); }
       if (!mounted || !opened) return; // conserva importe, descuento y medios.
+      if (!mounted) return;
+      if (missing > 0 && fund != missing) {
+        setState(() {});
+        showNotice(context, 'No hay sencillo para el vuelto. Revisa el efectivo recibido.');
+        return;
+      }
       if (!valid || widget.shop.session(box) == null) return;
     }
     if (!mounted) return;
@@ -108,6 +123,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       'box': box, 'seller': seller, 'customer': customer,
       'discount': reduction!, 'note': note.text, 'payments': payments,
       'received': cashDue > 0 ? cashInput(received.text) : null, 'quote': quote,
+      'changeFund': quote ? 0 : missing,
       'references': <String, String>{
         for (final m in payments.keys)
           if (qrProvider(m) && (codes[m]?.text.trim() ?? '').isNotEmpty) m: codes[m]!.text.trim(),
@@ -254,6 +270,30 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ])));
   }
 
+  /// La caja no alcanza para el vuelto: se paga exacto o se agrega sencillo.
+  Widget changeWarning() {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme;
+    final short = missing, added = fund == short;
+    return Container(margin: const EdgeInsets.only(top: 12), padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppRadius.md),
+        color: added ? color.primaryContainer : color.errorContainer),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(added ? 'Se agregarán ${money(short)} de sencillo a la caja'
+            : 'Te faltan ${money(short)} para dar vuelto',
+          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700,
+            color: added ? color.onPrimaryContainer : color.onErrorContainer)),
+        const SizedBox(height: 4),
+        Text(added ? 'Quedarán anotados como ingreso, no como venta.'
+            : 'En la caja hay ${money(inBox)}. Pide el monto exacto, cobra con otro '
+              'método o agrega sencillo de tu bolsillo.',
+          style: TextStyle(color: added ? color.onPrimaryContainer : color.onErrorContainer)),
+        const SizedBox(height: 12),
+        OutlinedButton(onPressed: busy ? null : () => setState(() => fund = added ? 0 : short),
+          child: Text(added ? 'Quitar' : 'Agregar ${money(short)} a la caja')),
+      ]));
+  }
+
   Widget paymentCard() {
     final theme = Theme.of(context);
     final color = theme.colorScheme;
@@ -333,6 +373,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               borderRadius: BorderRadius.circular(AppRadius.md)),
               child: CashLine(entered == null ? 'Vuelto' : entered < cashDue ? 'Falta efectivo' : 'Vuelto',
                 entered == null ? '—' : money((entered - cashDue).abs()), strong: true)),
+            if (missing > 0) changeWarning(),
           ],
           if (hasDigital) CheckboxListTile(contentPadding: EdgeInsets.zero,
             value: verified, onChanged: busy ? null : (v) => setState(() => verified = v == true),

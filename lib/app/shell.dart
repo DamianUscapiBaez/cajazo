@@ -94,7 +94,18 @@ class _Home extends WorkspaceState
     _planCopy();
   }
 
-  late final _stock = StockAlerts(s);
+  late final _stock = StockAlerts(s, _openStock);
+
+  /// Desde un aviso: reponer ese producto o ver el inventario.
+  void _openStock(String code) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || busy) return;
+    final product = code.isEmpty ? null : s.product(code);
+    if (product == null) {
+      go(3);
+    } else {
+      unawaited(stockMovement(product, direction: 'Entrada'));
+    }
+  });
   Timer? _copyTimer;
   bool _copying = false;
 

@@ -27,3 +27,11 @@ int amountSum(Map<String, int> payments) =>
 
 int remainingFor(int total, Map<String, int> payments, String method) =>
     total - amountSum(payments) + (payments[method] ?? 0);
+
+/// Sencillo que falta en la caja para dar el vuelto. El billete recién recibido
+/// no cuenta: con él mismo no se puede dar cambio.
+int missingChange({required int received, required int due, required int inBox}) {
+  final change = received - due;
+  final available = inBox < 0 ? 0 : inBox;
+  return change > available ? change - available : 0;
+}

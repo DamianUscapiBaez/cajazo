@@ -99,6 +99,19 @@ class _SaleReceiptScreenState extends State<SaleReceiptScreen> {
       if (ok && mounted) Navigator.pop(context);
     });
   }
+  /// Rótulo a la izquierda y valor pegado al borde derecho.
+  Widget _line(String label, String value, {String? detail, bool strong = false}) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: strong ? const TextStyle(fontWeight: FontWeight.w700) : null),
+        if (detail != null) Text(detail, style: Theme.of(context).textTheme.bodySmall),
+      ])),
+      const SizedBox(width: 12),
+      Expanded(child: Text(value, textAlign: TextAlign.end,
+        style: const TextStyle(fontWeight: FontWeight.w700))),
+    ]));
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -116,19 +129,19 @@ class _SaleReceiptScreenState extends State<SaleReceiptScreen> {
           child: StatusPill("Anulada · ${sale['voidReason'] ?? ''}", tone: StatusTone.danger))),
         const SizedBox(height: 12),
         TicketCard(child: Column(children: [
-          for (final entry in {'Cliente':sale['customer'], 'Vendedor':sale['seller'], 'Caja':sale['box']}.entries) Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Row(children:[Text(entry.key),const Spacer(),Flexible(child:Text('${entry.value ?? "—"}',textAlign:TextAlign.end))])),
+          for (final entry in {'Cliente':sale['customer'], 'Vendedor':sale['seller'], 'Caja':sale['box']}.entries) _line(entry.key, '${entry.value ?? "—"}'),
           const TicketDivider(),
           for (final l in lines) ListTile(contentPadding: EdgeInsets.zero, title: Text('${l['name']}'), subtitle: Text("${qty(l['qty'])} ${l['unit'] ?? ''} × ${money(l['unitPrice'])}${(l['lots'] as List? ?? []).map((v)=>'\nLote ${v['numeroLote']} · ${v['cantidad']}').join()}"), trailing: Text(money(l['amount']))),
           const TicketDivider(),
-          if (sale['subtotal'] != null) ListTile(dense:true,title:const Text('Subtotal'),trailing:Text(money(sale['subtotal']))),
-          if (sale['discount'] != null) ListTile(dense:true,title:const Text('Descuento'),trailing:Text(money(sale['discount']))),
-          for (final e in payments.entries) ListTile(dense:true,title:Text('${e.key}'),
-            subtitle: (sale['paymentRefs'] as Map?)?[e.key] == null ? null
-                : Text('Código ${(sale['paymentRefs'] as Map)[e.key]}'),
-            trailing:Text(money(e.value))),
-          if (sale['received'] != null) ListTile(dense:true,title:const Text('Recibido'),trailing:Text(money(sale['received']))),
-          if (sale['change'] != null) ListTile(dense:true,title:const Text('Vuelto'),trailing:Text(money(sale['change']))),
-          if (number(sale['balance']) > 0) ListTile(dense:true,title:const Text('Saldo pendiente'),trailing:Text(money(sale['balance']))),
+          if (sale['subtotal'] != null) _line('Subtotal', money(sale['subtotal'])),
+          if (number(sale['discount']) > 0) _line('Descuento', money(sale['discount'])),
+          for (final e in payments.entries) _line('${e.key}', money(e.value),
+            detail: (sale['paymentRefs'] as Map?)?[e.key] == null ? null
+                : 'Código ${(sale['paymentRefs'] as Map)[e.key]}'),
+          if (sale['received'] != null) _line('Recibido', money(sale['received'])),
+          if (sale['change'] != null) _line('Vuelto', money(sale['change']), strong: true),
+          if (number(sale['balance']) > 0)
+            _line('Saldo pendiente', money(sale['balance']), strong: true),
           if ('${sale['note'] ?? ""}'.isNotEmpty) Text('${sale['note']}'),
         ])),
         const SizedBox(height: 16),

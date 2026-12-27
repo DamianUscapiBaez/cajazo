@@ -2,7 +2,7 @@
 
 Punto de venta para bodegas y pequeños negocios, hecho en Flutter. Un producto de **NURIA**.
 
-Versión **1.31.3+51** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
+Versión **1.32.1+53** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
 
 **Contenido**
 
@@ -300,6 +300,7 @@ El entorno donde se preparó esta entrega no tiene Flutter. Se revisaron la estr
 
 | Versión | Cambios principales |
 | --- | --- |
+| **1.32** | Avisa si la caja no tiene sencillo para el vuelto. |
 | **1.31** | Códigos de barras a la vista y en grande. |
 | **1.30** | Avisos de inventario con la app cerrada. |
 | **1.29** | Editor de fotos: recortar, aclarar y quitar fondo. |
