@@ -49,16 +49,7 @@ mixin AccountsModule on WorkspaceState {
       const InfoNote('Las cuentas en la nube no están disponibles en esta versión. '
           'Exporta una copia de tus datos con frecuencia.')
     else if (cloudUser == null) ...[
-      OutlinedButton.icon(
-        icon: const Text(
-          'G',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: googleBlue,
-            fontSize: 20,
-          ),
-        ),
-        label: const Text('Continuar con Google'),
+      GoogleButton(
         onPressed: () => run(() async {
           if (cloud == null) {
             toast(

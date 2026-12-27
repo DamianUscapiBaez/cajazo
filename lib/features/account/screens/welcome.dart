@@ -226,15 +226,11 @@ class _WelcomeState extends State<WelcomeScreen> {
                   onPressed: busy ? null : () => execute(widget.onGuest)),
                 // Google y correo aparecen cuando la nube está configurada.
                 if (online) ...[
-                  FilledButton(
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56),
-                      textStyle: displayType(18, height: 1.2)),
-                    onPressed: busy ? null : () => execute(googleLogin),
-                    child: const Text('Continuar con Google')),
+                  GoogleButton(onPressed: busy ? null : () => execute(googleLogin)),
                   const SizedBox(height: 12),
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56),
-                      textStyle: displayType(17, height: 1.2)),
+                  FilledButton(
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(58),
+                      textStyle: displayType(18, height: 1.2)),
                     onPressed: busy ? null : () => emailLogin(context),
                     child: const Text('Usar mi correo')),
                 ],
@@ -253,6 +249,33 @@ class _WelcomeState extends State<WelcomeScreen> {
               ])))))),
       ])),
     );
+  }
+}
+
+/// Botón de Google: blanco y con su logo a color, también en modo oscuro.
+class GoogleButton extends StatelessWidget {
+  final VoidCallback? onPressed;
+  const GoogleButton({super.key, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    const line = Color(0xffbfd3e0), ink = Color(0xff06263f);
+    return OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(58),
+        backgroundColor: Colors.white, foregroundColor: ink,
+        disabledBackgroundColor: Colors.white,
+        disabledForegroundColor: ink.withValues(alpha: .5),
+        side: const BorderSide(color: line, width: 1.5),
+        shape: const KeyShape(edge: line),
+        textStyle: displayType(18, height: 1.2)),
+      onPressed: onPressed,
+      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Image.asset('assets/brand/google.png', width: 22, height: 22,
+          excludeFromSemantics: true),
+        const SizedBox(width: 12),
+        const Flexible(child: Text('Continuar con Google')),
+      ]));
   }
 }
 
