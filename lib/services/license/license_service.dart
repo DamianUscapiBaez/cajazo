@@ -1,6 +1,7 @@
 // Licencia de Cajazo en Runia: prueba gratis, clave y vencimiento. Si no se
 // compila con RUNIA_URL y RUNIA_PUBLIC_KEY queda apagada y nada se limita.
 import 'dart:async';
+import 'dart:math' show max;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -17,11 +18,17 @@ const _publicKey = String.fromEnvironment('RUNIA_PUBLIC_KEY');
 const supportWhatsapp = String.fromEnvironment('RUNIA_WHATSAPP');
 const licensingEnabled = _url != '' && _publicKey != '';
 
-/// Ventas que se permiten mientras no se pudo conectar ni una vez.
-const graceSales = 20;
+/// La prueba empieza en el equipo, aunque no haya Internet. Runia la registra
+/// después y descuenta los días que ya pasaron.
+const trialDays = 15;
 
-int salesSince(Shop shop, String since) =>
-    shop.rows('sales').where((v) => '${v['at']}'.compareTo(since) >= 0).length;
+/// Modo gratis del invitado cuando termina su prueba. No vence.
+const freeSales = 3, freeProducts = 10;
+
+/// Las anuladas también cuentan: anular no devuelve el cupo del día.
+int salesOn(Shop shop, String day) =>
+    shop.rows('sales').where((v) => '${v['at']}'.startsWith(day)).length;
+int activeProducts(Shop shop) => shop.rows('products').where((p) => p['archived'] != true).length;
 
 /// Datos del equipo, fuera del negocio: no viajan en las copias de seguridad.
 class _DeviceStore implements RuniaStore {
@@ -45,7 +52,6 @@ class LicenseService extends ChangeNotifier {
   static const _channel = MethodChannel('cajazo/device');
 
   Runia? _runia;
-  String _since = '';
   Future<void>? _starting;
 
   /// Último rechazo de Runia, para explicarlo.
@@ -67,51 +73,113 @@ class LicenseService extends ChangeNotifier {
     }
   }
 
-  RuniaLicense get license => _runia?.license ?? RuniaLicense.none(DateTime.now());
+  Future<Runia>? _opening;
+  _DeviceStore? _store;
+  int _from = 0, _seen = 0; // Inicio de la prueba y última hora vista, en ms.
 
-  /// Runia ya conoce a este equipo o negocio y pide la clave.
-  bool get _needsKey => const {'needs_key', 'seats', 'installation', 'suspended'}.contains(problem?.code);
+  /// Hora que no retrocede: atrasar el reloj no alarga la prueba.
+  int get _now => max(DateTime.now().millisecondsSinceEpoch, _seen);
 
-  /// Solo las ventas nuevas dependen de la licencia. Ver y exportar, nunca.
-  bool canSell(Shop shop) {
-    if (!licensingEnabled) return true;
-    final runia = _runia;
-    if (runia == null) return true; // Todavía abriendo: no se frena a nadie.
-    unawaited(runia.touch());
-    if (license.status == RuniaStatus.none) {
-      return !_needsKey && salesSince(shop, _since) < graceSales;
-    }
-    return license.canOperate;
+  /// Runia ya registró a este equipo.
+  bool get registered => _runia != null && _runia!.license.status != RuniaStatus.none;
+
+  RuniaLicense get license {
+    if (registered) return _runia!.license;
+    final now = DateTime.fromMillisecondsSinceEpoch(_now);
+    return _from == 0 || needsKey ? RuniaLicense.none(now) : localTrial(_from, now);
   }
 
-  /// Abre lo guardado y, si hace falta, empieza la prueba o consulta. No falla:
-  /// sin Internet se vuelve a intentar al regresar a la app.
+  /// Prueba que lleva el propio equipo mientras no se conecta.
+  static RuniaLicense localTrial(int from, DateTime now) {
+    final ends = from ~/ 1000 + trialDays * Duration.secondsPerDay;
+    return RuniaLicense.fromClaims({'status': 'active', 'trial': true, 'max_installations': 0,
+      'license_expires_at': ends, 'exp': ends}, now);
+  }
+
+  /// Runia ya conoce a este equipo o negocio y pide la clave.
+  bool get needsKey => const {'needs_key', 'seats', 'installation', 'suspended'}.contains(problem?.code);
+
+  /// Invitado sin prueba ni plan: sigue usando Cajazo, con topes.
+  bool isFree(Shop shop) => shop.workspace == 'local' && !license.canOperate;
+
+  /// Solo registrar cosas nuevas depende de la licencia. Ver y exportar, nunca.
+  bool canSell(Shop shop) {
+    if (!licensingEnabled || _runia == null) return true; // Abriendo: no se frena a nadie.
+    unawaited(_touch());
+    return license.canOperate || isFree(shop) && salesOn(shop, date()) < freeSales;
+  }
+
+  bool canAddProduct(Shop shop) => !licensingEnabled || _runia == null ||
+      !isFree(shop) || activeProducts(shop) < freeProducts;
+
+  /// La importación trae muchos de golpe: es parte del plan.
+  bool canImport(Shop shop) => !licensingEnabled || _runia == null || !isFree(shop);
+
+  Future<void> _touch() async {
+    await _runia?.touch();
+    if (_now - _seen < 3600 * 1000) return;
+    _seen = _now;
+    await _store?.put('seen', '$_seen');
+  }
+
+  /// Lee la licencia del equipo o empieza su prueba. No usa Internet.
+  /// Verdadero solo cuando la prueba empezó en este momento.
+  Future<bool> open(Shop shop) async {
+    if (!licensingEnabled || shop.db == null) return false;
+    var began = false;
+    try {
+      _runia ??= await (_opening ??= _open(shop.db!));
+      if (!registered && _from == 0) {
+        began = !needsKey;
+        _from = _seen = _now;
+        await _store!.put('trial', '$_from');
+        await _store!.put('seen', '$_seen');
+      }
+    } catch (e) {
+      debugPrint('Licencia: $e');
+    } finally {
+      _opening = null;
+    }
+    return began;
+  }
+
+  /// Un rechazo de Runia se recuerda: cerrar la app no devuelve la prueba.
+  Future<void> _settle(RuniaException? reason) async {
+    problem = reason;
+    if (reason == null || needsKey) await _store?.put('denied', reason?.message ?? '');
+    notifyListeners();
+  }
+
+  /// Registra la prueba en Runia o consulta la licencia. No falla: sin Internet
+  /// todo sigue igual y se vuelve a intentar al regresar a la app.
   Future<void> start(Shop shop, Future<bool> Function(void Function()) save) =>
       _starting ??= _start(shop, save).whenComplete(() => _starting = null);
 
   Future<void> _start(Shop shop, Future<bool> Function(void Function()) save) async {
     if (!licensingEnabled || shop.db == null) return;
+    await open(shop);
+    final runia = _runia;
+    if (runia == null) return;
     try {
-      final runia = _runia ??= await _open(shop.db!);
-      if (license.status == RuniaStatus.none) {
-        if (_needsKey) return;
+      await _touch();
+      if (!registered) {
+        if (needsKey) return;
         final business = await _business(shop, save);
         await runia.startTrial(name: '${shop.data['company']?['name'] ?? 'Mi negocio'}',
-          email: cloudUser?.email, business: business);
+          email: cloudUser?.email, business: business, used: Duration(milliseconds: _now - _from));
       } else if (runia.shouldRefresh) {
         await runia.refresh();
       }
-      problem = null;
+      await _settle(null);
     } on RuniaException catch (e) {
-      problem = e;
+      await _settle(e);
     } catch (e) {
       debugPrint('Licencia: $e');
     }
-    notifyListeners();
   }
 
   Future<Runia> _open(Database db) async {
-    final store = _DeviceStore(db);
+    final store = _store = _DeviceStore(db);
     var device = '', label = '';
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       final row = await _channel.invokeMapMethod<String, String>('info') ?? const {};
@@ -123,11 +191,13 @@ class LicenseService extends ChangeNotifier {
       if (device.isEmpty) await store.put('device', device = newOperationId());
       label = kIsWeb ? 'Navegador' : 'Equipo';
     }
-    _since = await store.get('since') ?? '';
-    if (_since.isEmpty) await store.put('since', _since = stamp());
     final runia = Runia(RuniaConfig(server: Uri.parse(_url), product: 'cajazo',
       publicKey: _publicKey, device: device, label: label), store);
     await runia.load();
+    _from = int.tryParse(await store.get('trial') ?? '') ?? 0;
+    _seen = int.tryParse(await store.get('seen') ?? '') ?? 0;
+    final denied = await store.get('denied') ?? '';
+    if (denied.isNotEmpty) problem = RuniaException('needs_key', denied);
     return runia;
   }
 
@@ -149,24 +219,26 @@ class LicenseService extends ChangeNotifier {
     try {
       final business = shop.data['businessId'];
       await runia.activate(key, email: cloudUser?.email, business: business is String ? business : null);
-      problem = null;
-      notifyListeners();
+      await _settle(null);
       return null;
     } on RuniaException catch (e) {
       return e.message;
     }
   }
 
-  /// Pregunta ahora, por ejemplo después de renovar.
-  Future<String?> refresh() async {
-    try {
-      await _runia?.refresh();
+  /// Pregunta ahora, por ejemplo después de renovar. Nulo si todo salió bien.
+  Future<String?> refresh(Shop shop, Future<bool> Function(void Function()) save) async {
+    if (!registered) {
       problem = null;
-      notifyListeners();
+      await start(shop, save);
+      return problem?.message;
+    }
+    try {
+      await _runia!.refresh();
+      await _settle(null);
       return null;
     } on RuniaException catch (e) {
-      if (!e.isOffline) problem = e;
-      notifyListeners();
+      if (!e.isOffline) await _settle(e);
       return e.message;
     }
   }

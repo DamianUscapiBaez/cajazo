@@ -1,6 +1,7 @@
 // Cajazo | Información de privacidad disponible incluso sin Internet.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:pos_pro/shared/widgets/app_dialog.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/services/license/license_service.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart';
@@ -134,12 +135,12 @@ class _AccountDeletionScreenState extends State<AccountDeletionScreen> {
     setState(() { busy = true; error = null; });
     try {
       await deleteCloudAccount(widget.shop!);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('Eliminar cuenta: $e');
       if (mounted) {
         setState(() {
           busy = false;
-          error = 'No se pudo eliminar. Revisa tu Internet e inténtalo de nuevo, '
-              'o escríbenos a $supportEmail.';
+          error = accountDeletionIssue(e, supportEmail);
         });
       }
       return;
@@ -177,7 +178,7 @@ class _AccountDeletionScreenState extends State<AccountDeletionScreen> {
               child: Text(error!, style: TextStyle(color: cs.error))),
             const SizedBox(height: 20),
             FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: cs.error, foregroundColor: cs.onError),
+              style: dangerButton(context),
               onPressed: busy || typed.text.trim().toUpperCase() != word ? null : remove,
               icon: const Icon(Icons.delete_forever_outlined),
               label: Text(busy ? 'Eliminando…' : 'Eliminar mi cuenta')),

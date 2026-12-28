@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:pos_pro/shared/number_input.dart';
 import 'package:pos_pro/app/app_features.dart';
 import 'package:pos_pro/app/app_layout.dart';
 import 'package:pos_pro/app/theme.dart';
@@ -615,7 +616,7 @@ class _QuantityPanelState extends State<_QuantityPanel> {
     return Padding(padding:const EdgeInsets.fromLTRB(24,20,24,24),child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Text(productDisplayName(p),style:Theme.of(context).textTheme.headlineSmall),Text('${money(widget.shop.unitPrice(p,amount))} / ${p['unit']} · Stock ${p['stock']}'),const SizedBox(height:16),
       if(widget.measure!=null) SegmentedButton<bool>(showSelectedIcon:false,segments:[ButtonSegment(value:false,label:Text(widget.measure!.first)),ButtonSegment(value:true,label:Text(widget.measure!.last))],selected:{alternate},onSelectionChanged:(v){final old=amount;setState((){alternate=v.first;controller.text=qty(old/factor);});}),
-      const SizedBox(height:12),TextField(controller:controller,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Cantidad'),onChanged:(_)=>setState((){})),
+      const SizedBox(height:12),TextField(controller:controller,keyboardType:const TextInputType.numberWithOptions(decimal:true),inputFormatters:quantityInput,decoration:const InputDecoration(labelText:'Cantidad'),onChanged:(_)=>setState((){})),
       if(widget.measure!=null) Wrap(spacing:8,runSpacing:8,children:[for(final n in [.1,.25,.5,1.0]) ActionChip(label:Text('${qty(n)} ${widget.measure!.first}'),onPressed:()=>setState(()=>controller.text=qty(n/factor)))]),
       const SizedBox(height:16),Text(money(widget.shop.lineTotal(p,amount)),style:Theme.of(context).textTheme.headlineMedium),if(!valid) const Text('Revisa cantidad y existencias'),const SizedBox(height:12),FilledButton(onPressed:valid?()=>Navigator.pop(context,amount):null,child:const Text('Actualizar carrito')),
       TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Cancelar')),

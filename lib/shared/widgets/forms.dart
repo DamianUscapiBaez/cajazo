@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:pos_pro/shared/number_input.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/app/workspace_state.dart';
 import 'package:pos_pro/data/store.dart';
@@ -365,6 +366,8 @@ mixin FormsModule on WorkspaceState {
                       )
                     : null,
               ),
+              inputFormatters: f.type == 'money' ? moneyInput
+                  : f.type == 'quantity' ? quantityInput : null,
               keyboardType: numeric
                   ? const TextInputType.numberWithOptions(decimal: true)
                   : f.type == 'email'

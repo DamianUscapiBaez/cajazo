@@ -1,6 +1,7 @@
 // Componentes comunes del módulo Caja. Heredan el tema y color de Cajazo.
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/shared/number_input.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
@@ -72,7 +73,7 @@ class CashMoneyField extends StatelessWidget {
     final over = max != null && amount != null && amount > max!;
     return TextField(
       controller: controller, enabled: enabled,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: moneyInput,
       decoration: InputDecoration(labelText: label, prefixText: 'S/ ',
         hintText: '0.00', errorMaxLines: 2,
         errorText: over ? 'Máximo ${money(max!)}. Revisa si pusiste ceros de más.'

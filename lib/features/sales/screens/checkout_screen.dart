@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:pos_pro/shared/number_input.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/cash/repositories/cash_repository.dart';
@@ -328,7 +329,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           })),
           const SizedBox(height: 12),
           TextField(controller: discount, enabled: !busy,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: moneyInput,
             decoration: InputDecoration(labelText: 'Descuento', suffixText: percent ? '%' : 'S/',
               errorText: reduction == null ? 'Descuento inválido' : null),
             onChanged: (_) => changed()),

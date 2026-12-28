@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/shared/number_input.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/shared/widgets/app_dialog.dart';
 
@@ -32,7 +33,7 @@ Future<List<Data>?> selectLots(BuildContext context, Data product, num quantity,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('Indica los lotes físicos que entregarás. Cantidad: $quantity. El primero es el recomendado.'),
             for (final i in indices) Padding(padding: const EdgeInsets.only(top: 12), child: TextField(
-              controller: controllers[i], keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              controller: controllers[i], keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: quantityInput,
               decoration: InputDecoration(labelText: '${lots[i]['numeroLote']} · ${lots[i]['fechaVencimiento'] ?? ''}', helperText: 'Disponible: ${lots[i]['cantidad']} · ingreso ${lots[i]['fechaIngreso']}'),
               onChanged: (v) => update(() { selected[i] = v.trim().isEmpty ? 0 : (double.tryParse(v.replaceAll(',', '.')) == null ? -1 : lotUnits(v.replaceAll(',', '.'))); }),
             )),

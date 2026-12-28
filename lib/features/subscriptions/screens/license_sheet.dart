@@ -20,10 +20,16 @@ String _days(RuniaLicense l) => switch (l.daysLeft) {
 };
 
 /// Título y explicación de cada situación.
-(String, String) licenseText(LicenseService service) {
+(String, String) licenseText(LicenseService service, Shop shop) {
   final l = service.license;
+  if (service.isFree(shop) && l.status != RuniaStatus.none || service.isFree(shop) && service.needsKey) {
+    return ('Modo gratis', 'Hoy llevas ${salesOn(shop, date())} de $freeSales ventas y tienes '
+      '${activeProducts(shop)} de $freeProducts productos. Activa tu plan para usarlo sin límites.');
+  }
   return switch (l.status) {
-    RuniaStatus.trial => ('Prueba gratis', '${_days(l)}.'),
+    RuniaStatus.trial => ('Prueba gratis', '${_days(l)}.${service.registered ? ''
+        : service.problem == null || service.problem!.isOffline ? ' Se registra sola cuando haya Internet.'
+        : ' Todavía no se pudo registrar: ${service.problem!.message}'}'),
     RuniaStatus.active => (service.currentPlan == null ? 'Plan activo' : planTitle(service.currentPlan!), l.expiresAt == null ? 'No vence.'
         : '${_days(l)}. Vence el ${displayStamp(l.expiresAt!.toIso8601String().substring(0, 10))}.'),
     RuniaStatus.expired => (l.trial ? 'Tu prueba terminó' : 'Tu plan venció',
@@ -33,7 +39,7 @@ String _days(RuniaLicense l) => switch (l.daysLeft) {
     RuniaStatus.blocked => ('Tu licencia está desactivada',
       'Escríbenos para revisarla. Tus datos siguen aquí.'),
     RuniaStatus.none when service.problem != null && !service.problem!.isOffline =>
-      ('Activa tu plan', service.problem!.message),
+      (service.needsKey ? 'Activa tu plan' : 'Tu prueba gratis no empezó', service.problem!.message),
     RuniaStatus.none => ('Empieza tu prueba gratis',
       'Conéctate a Internet una vez para empezarla.'),
   };
@@ -56,6 +62,15 @@ Future<bool> allowSale(BuildContext context, Shop shop) async {
   if (service.canSell(shop)) return true;
   await showLicense(context, shop);
   return service.canSell(shop);
+}
+
+/// Falso si ya no caben más productos en el modo gratis.
+Future<bool> allowProduct(BuildContext context, Shop shop, {bool import = false}) async {
+  final service = LicenseService.instance;
+  bool allowed() => import ? service.canImport(shop) : service.canAddProduct(shop);
+  if (allowed()) return true;
+  await showLicense(context, shop);
+  return allowed();
 }
 
 Future<void> showLicense(BuildContext context, Shop shop) =>
@@ -113,7 +128,7 @@ class _LicenseSheetState extends State<_LicenseSheet> {
   Widget build(BuildContext context) => ListenableBuilder(listenable: service, builder: (context, _) {
     final theme = Theme.of(context);
     final l = service.license;
-    final (title, detail) = licenseText(service);
+    final (title, detail) = licenseText(service, widget.shop);
     return SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(
       mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
@@ -157,13 +172,10 @@ class _LicenseSheetState extends State<_LicenseSheet> {
         child: Text(error!, style: TextStyle(color: theme.colorScheme.error))),
       const SizedBox(height: 4),
       TextButton(onPressed: busy ? null : () => run(() async {
-        if (l.status != RuniaStatus.none) return service.refresh();
-        service.problem = null;
-        await service.start(widget.shop, (change) async {
+        return service.refresh(widget.shop, (change) async {
           await widget.shop.commit(change);
           return true;
         });
-        return service.problem?.message;
       }, 'Licencia actualizada'), child: const Text('Volver a comprobar')),
     ]));
   });

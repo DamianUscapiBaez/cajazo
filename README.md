@@ -2,7 +2,7 @@
 
 Punto de venta para bodegas y pequeños negocios, hecho en Flutter. Un producto de **NURIA**.
 
-Versión **1.38.0+69** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
+Versión **1.39.2+74** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
 
 **Contenido**
 
@@ -142,7 +142,13 @@ Se activan al compilar con estos datos en `nube.json`. Sin ellos, Cajazo no limi
 | `RUNIA_PUBLIC_KEY` | Lo que imprime `php artisan runia:keys`. Es pública |
 | `RUNIA_WHATSAPP` | Opcional: número para pedir la clave, como `51987654321` |
 
-La prueba empieza sola la primera vez que hay Internet. Al terminar solo se detienen las **ventas nuevas**; ver y exportar siempre funciona. El SDK está en `packages/runia`.
+Con Runia ya publicada, esto comprueba que responda y escribe los dos primeros:
+
+```bash
+bash tool/runia.sh https://TU-DOMINIO CLAVE_PUBLICA
+```
+
+La prueba de 15 días empieza en el equipo al crear el negocio, con cuenta o como invitado y aunque no haya Internet. Al conectarse se registra en Runia, que descuenta los días ya usados y reconoce a quien ya tuvo su prueba. Al terminar, el invitado sigue en modo gratis (3 ventas al día y 10 productos, en `license_service.dart`); con cuenta se necesita un plan para vender. Al terminar solo se detienen las **ventas nuevas**; ver y exportar siempre funciona. El SDK está en `packages/runia`.
 
 ### Cotizaciones y crédito
 

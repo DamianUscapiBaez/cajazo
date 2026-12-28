@@ -86,12 +86,15 @@ class Runia {
 
   /// Empieza la prueba, o vuelve a la que ya tenía este equipo, correo o negocio.
   /// [business] es un UUID que viaja dentro de la copia de seguridad del negocio.
-  Future<RuniaLicense> startTrial({required String name, String? email, String? business}) =>
+  /// [used]: lo que ya usó sin Internet, para que esos días cuenten.
+  Future<RuniaLicense> startTrial({required String name, String? email, String? business,
+      Duration used = Duration.zero}) =>
       _serial(() async {
         await _open();
         final who = '${email ?? ''}\n${business ?? ''}\n$name';
         return _apply(await _post('trial', sha256Hex(who),
-          {'name': name, 'email': email, 'business': business, 'label': config.label}));
+          {'name': name, 'email': email, 'business': business, 'label': config.label,
+            if (used > Duration.zero) 'used_seconds': used.inSeconds}));
       });
 
   /// Usa una clave comprada. Acepta minúsculas y espacios.
@@ -231,11 +234,22 @@ class Runia {
   Uri _uri(String path, [Map<String, String>? query]) => config.server.replace(
     path: '${config.server.path.replaceFirst(RegExp(r'/$'), '')}$path', queryParameters: query);
 
+  /// El servidor puede estar dormido: mientras despierta responde 502 o 503.
   Future<(int, Map<String, dynamic>)> _send(http.Request request) async {
+    for (var turn = 1; ; turn++) {
+      final answer = await _once(http.Request(request.method, request.url)
+        ..headers.addAll(request.headers)
+        ..bodyBytes = request.bodyBytes);
+      if (turn == 4 || !const {502, 503, 504}.contains(answer.$1)) return answer;
+      await Future<void>.delayed(const Duration(seconds: 4));
+    }
+  }
+
+  Future<(int, Map<String, dynamic>)> _once(http.Request request) async {
     request.headers['Accept'] = 'application/json';
     final http.Response response;
     try {
-      response = await _http.send(request).then(http.Response.fromStream).timeout(const Duration(seconds: 15));
+      response = await _http.send(request).then(http.Response.fromStream).timeout(const Duration(seconds: 25));
     } catch (_) {
       throw const RuniaException('offline', 'No se pudo conectar. Revisa tu Internet.');
     }

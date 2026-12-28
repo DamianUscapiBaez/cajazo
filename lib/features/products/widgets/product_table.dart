@@ -110,7 +110,7 @@ class _ProductTableState extends State<ProductTable> {
             photo(p, size: 40),
           ]),
           '${p['name']}',
-          child && variant.isNotEmpty ? variant : labelCodes(p).join(' · '),
+          child && variant.isNotEmpty ? variant : commercialCodes(p).join(' · '),
           indent: child ? 24 : 0),
         CellText('${p['category'] ?? 'Sin categoría'}', muted: true),
         CellText(money(cents(p['price'])), strong: true),

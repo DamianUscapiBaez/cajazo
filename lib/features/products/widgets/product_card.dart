@@ -13,6 +13,9 @@ class ProductCard extends StatelessWidget {
   final Data product;
   final bool inventory, alert;
   final bool selecting, selected;
+
+  /// Variante dentro de su producto: sin marco propio ni datos repetidos.
+  final bool child;
   final ValueChanged<bool>? onSelect;
   final VoidCallback? onEntry, onExit;
   final ValueChanged<Data>? onLotEdit;
@@ -37,6 +40,7 @@ class ProductCard extends StatelessWidget {
     required this.onRetire,
     required this.onReactivate,
     this.selecting = false,
+    this.child = false,
     this.selected = false,
     this.onSelect,
     this.onLotEdit,
@@ -50,9 +54,14 @@ class ProductCard extends StatelessWidget {
     final archived = p['archived'] == true;
     final warning = shop.warning(p);
     final variant = variantSummary(shop, p);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+    final stock = number(p['stock']);
+    final muted = Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+    final detail = [
+      if (!child) '${p['category'] ?? 'Sin categoría'}',
+      if (!child && variant.isNotEmpty) variant,
+      ...commercialCodes(p),
+    ].join(', ');
+    final body = InkWell(
         onTap: selecting ? () => onSelect?.call(!selected) : onEdit,
         child: Padding(
         padding: const EdgeInsets.all(12),
@@ -73,21 +82,18 @@ class ProductCard extends StatelessWidget {
                         Expanded(child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('${p['name']}', maxLines: 2, overflow: TextOverflow.ellipsis,
+                            Text(child && variant.isNotEmpty ? variant : '${p['name']}',
+                              maxLines: 2, overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.titleMedium),
-                            if (labelCodes(p).isNotEmpty)
-                              Text(labelCodes(p).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
-                            Text('${p['category'] ?? 'Sin categoría'}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
-                            if (variant.isNotEmpty) Text(variant, maxLines: 2, overflow: TextOverflow.ellipsis),
+                            if (detail.isNotEmpty)
+                              Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis, style: muted),
                             const SizedBox(height: 4),
                             // Precio y stock bajan de línea si no caben juntos.
                             Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
                               Text(money(cents(p['price'])),
                                 style: Theme.of(context).textTheme.titleMedium?.copyWith(color: scheme.primary, fontWeight: FontWeight.w700)),
-                              Text('${p['stock']} ${p['unit']}',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: warning.isEmpty ? scheme.onSurfaceVariant : scheme.error)),
+                              Text('${p['stock']} ${p['unit'] == 'Unidad' && stock != 1 ? 'unidades' : '${p['unit']}'.toLowerCase()}',
+                                style: warning.isEmpty ? muted : muted?.copyWith(color: scheme.error)),
                             ]),
                           ],
                         )),
@@ -124,12 +130,13 @@ class ProductCard extends StatelessWidget {
             ],
             if (inventory || alert) const SizedBox(height: 12),
             if (inventory || alert)
-              ButtonGrid(children: [
-                StackedButton(icon: Icons.add, label: 'Entrada', onPressed: archived ? null : onEntry),
-                StackedButton(icon: Icons.remove, label: 'Salida', onPressed: archived ? null : onExit),
-                StackedButton(icon: Icons.menu_book_outlined, label: 'Kardex', onPressed: onHistory),
-                if (!alert && !archived)
-                  StackedButton(icon: Icons.delete_outline, label: 'Eliminar', onPressed: onRetire, danger: true),
+              // Kardex y Eliminar están en el menú de tres puntos.
+              Row(children: [
+                Expanded(child: OutlinedButton.icon(onPressed: archived ? null : onExit,
+                  icon: const Icon(Icons.remove, size: 19), label: const Text('Salida'))),
+                const SizedBox(width: AppSpace.sm),
+                Expanded(child: OutlinedButton.icon(onPressed: archived ? null : onEntry,
+                  icon: const Icon(Icons.add, size: 19), label: const Text('Entrada'))),
               ]),
             if (!inventory && !alert)
               OutlinedButton.icon(
@@ -140,8 +147,8 @@ class ProductCard extends StatelessWidget {
           ],
         ),
       ),
-      ),
     );
+    return child ? body : Card(clipBehavior: Clip.antiAlias, child: body);
   }
 }
 

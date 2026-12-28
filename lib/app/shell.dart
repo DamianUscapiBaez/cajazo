@@ -117,7 +117,7 @@ class _Home extends WorkspaceState
         (!service.license.canOperate || (left != null && left <= 3));
     if (!mounted || !soon || _warned == date()) return;
     _warned = date();
-    final (title, detail) = licenseText(service);
+    final (title, detail) = licenseText(service, s);
     showNotice(context, service.license.canOperate ? '$title. $detail' : title,
       action: SnackBarAction(label: 'Ver', onPressed: () {
         if (mounted) unawaited(showLicense(context, s));

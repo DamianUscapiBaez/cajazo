@@ -2,6 +2,6 @@
   "SUPABASE_URL": "https://usbrfjmeiwymjykuhodk.supabase.co",
   "SUPABASE_ANON_KEY": "sb_publishable_k3VP_wuHuhPKTSsEDhl_kw_S4PAiDZR",
   "GOOGLE_WEB_CLIENT_ID": "620338777624-l9omlsatu4f5b0e3d804c1r0udk5tesr.apps.googleusercontent.com",
-  "RUNIA_URL": "http://127.0.0.1:8001",
-  "RUNIA_PUBLIC_KEY": "S_-iCLLMpbGKyya-t869dn8D_xkBxjIznKQ-Y7_1wFY"
+  "RUNIA_URL": "https://runia-api.up.railway.app",
+  "RUNIA_PUBLIC_KEY": "AQUI_TU_CLAVE_PUBLICA_NUEVA"
 }

@@ -1,6 +1,7 @@
 // Gestión de existencias: el producto comercial no edita lotes ni stock.
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/shared/number_input.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/shared/widgets/adaptive_modal.dart';
@@ -491,13 +492,15 @@ class _InventoryDetailScreenState extends State<InventoryDetailScreen> {
               const SizedBox(height: 16),
               TextField(
                 controller: minCtrl,
-                keyboardType: TextInputType.number,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: quantityInput,
                 decoration: cleanInputDecoration(ctx, hint: 'Stock mínimo'),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: maxCtrl,
-                keyboardType: TextInputType.number,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: quantityInput,
                 decoration: cleanInputDecoration(ctx, hint: 'Stock máximo'),
               ),
               const SizedBox(height: 18),
@@ -530,8 +533,8 @@ class _InventoryDetailScreenState extends State<InventoryDetailScreen> {
 
     if (result != null && mounted) {
       await apply(() {
-        final a = double.tryParse(result[0]);
-        final b = double.tryParse(result[1]);
+        final a = double.tryParse(result[0].replaceAll(',', '.'));
+        final b = double.tryParse(result[1].replaceAll(',', '.'));
         if (a == null ||
             b == null ||
             !a.isFinite ||

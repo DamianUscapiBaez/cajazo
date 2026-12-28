@@ -82,6 +82,9 @@ Set<String> labelCodes(Data p) => {
   (p['barcode'] ?? '').toString().trim(),
   ...extraCodes(p),
 }..remove('');
+/// Los que la persona reconoce: sin los que Cajazo inventa al crear un producto.
+Iterable<String> commercialCodes(Data p) =>
+    labelCodes(p).where((code) => !RegExp(r'^POS\d+$').hasMatch(code));
 /// Mantiene el formato de los movimientos históricos al unificar las entradas.
 String stockMovementType(String type, String? reason) =>
     type == 'Entrada' && reason == 'Compra de mercancía' ? 'Compra' : type;

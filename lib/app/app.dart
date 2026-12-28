@@ -11,6 +11,8 @@ import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/account/screens/business_setup_screen.dart';
 import 'package:pos_pro/features/account/screens/welcome.dart';
 import 'package:pos_pro/features/catalog/screens/public_catalog_screen.dart';
+import 'package:pos_pro/features/subscriptions/screens/license_gate.dart';
+import 'package:pos_pro/services/license/license_service.dart';
 import 'package:pos_pro/services/payments/payment_notices.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart';
 
@@ -190,7 +192,10 @@ class _App extends State<PosProApp> {
         ? BusinessSetupScreen(shop: s, onDone: () => setState(() {}))
         : KeyedSubtree(
             key: ValueKey(s.workspace),
-            child: PosShell(s, () => setState(() {})),
+            child: widget.showWelcome && licensingEnabled
+                ? LicenseGate(shop: s, service: LicenseService.instance,
+                    builder: () => PosShell(s, () => setState(() {})))
+                : PosShell(s, () => setState(() {})),
           ),
   );
 }

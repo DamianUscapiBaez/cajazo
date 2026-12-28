@@ -1,6 +1,8 @@
 // GUÍA DE MANTENIMIENTO: Campo común con etiqueta externa. cleanInputDecoration define fondo, borde y espaciado; AppInput recibe value y onChanged.
 // Campo reutilizable: cambia aquí el aspecto común, no la lógica de cada pantalla.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:pos_pro/shared/number_input.dart';
 
 InputDecoration cleanInputDecoration(
   BuildContext context, {
@@ -42,6 +44,7 @@ class AppInput extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final String? Function(String?)? validator;
   final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
   final Widget? suffix;
   final bool readOnly;
   final int maxLines;
@@ -53,6 +56,7 @@ class AppInput extends StatelessWidget {
     this.hint,
     this.validator,
     this.keyboardType,
+    this.inputFormatters,
     this.suffix,
     this.readOnly = false,
     this.maxLines = 1,
@@ -67,6 +71,10 @@ class AppInput extends StatelessWidget {
         readOnly: readOnly,
         maxLines: maxLines,
         keyboardType: maxLines > 1 ? TextInputType.multiline : keyboardType,
+        // Un teclado numérico también deja pegar letras o repetir el punto.
+        inputFormatters: inputFormatters ?? (keyboardType == TextInputType.number
+            ? [FilteringTextInputFormatter.digitsOnly]
+            : keyboardType == const TextInputType.numberWithOptions(decimal: true) ? quantityInput : null),
         textInputAction: maxLines > 1 ? TextInputAction.newline : null,
         decoration: cleanInputDecoration(context, hint: hint, suffix: suffix),
         onChanged: onChanged,

@@ -118,7 +118,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
       grouped.putIfAbsent(key, () => <Data>[]).add(p);
     }
     final groups = grouped.values.toList();
-    ProductCard productCard(Data p) => ProductCard(
+    ProductCard productCard(Data p, {bool child = false}) => ProductCard(
+                        child: child,
                         key: ValueKey(p['sku']),
                         shop: shop,
                         product: p,
@@ -419,7 +420,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   groups: groups,
                   resetKey: '$query|$category|$filter|$order',
                   isFamily: (group) => group.length > 1 || familyKeys.contains(groupKey(group.first)),
-                  cardOf: productCard,
+                  cardOf: (p) => productCard(p),
                   openAll: query.isNotEmpty || selecting,
                 )
               else Wrap(
@@ -437,8 +438,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
                             leading: const ToneIcon(Icons.layers_outlined, tone: IconTone.aqua),
                             title: Text('${group.first['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                             subtitle: Text(plural(group.length, 'variante')),
-                            childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                            children: [for (final p in group) productCard(p)],
+                            childrenPadding: EdgeInsets.zero,
+                            children: [for (final p in group) ...[
+                              const Divider(height: 1), productCard(p, child: true),
+                            ]],
                           ),
                         ))),
                 ],

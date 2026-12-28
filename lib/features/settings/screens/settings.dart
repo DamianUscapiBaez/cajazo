@@ -264,7 +264,7 @@ mixin SettingsModule on WorkspaceState {
     section('Mi cuenta'),
     accountCard(),
     if (licensingEnabled) ListenableBuilder(listenable: LicenseService.instance, builder: (_, _) {
-      final (title, detail) = licenseText(LicenseService.instance);
+      final (title, detail) = licenseText(LicenseService.instance, s);
       return _settingsGroup([
         _setting(Icons.workspace_premium_outlined, title, detail, () => showLicense(context, s)),
       ]);

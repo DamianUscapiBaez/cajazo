@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:pos_pro/shared/number_input.dart';
 import 'package:pos_pro/app/app_layout.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/data/classification_repository.dart';
@@ -405,6 +406,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     value: value(key),
     onChanged: (v) => change(key, v.trim()),
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    inputFormatters: quantity ? quantityInput : moneyInput,
     validator: (v) => numeric(v, optional: optional, quantity: quantity),
   );
   Widget lotControls([Data? target]) {
@@ -759,7 +761,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                                       child: Text('Margen por unidad'),
                                     ),
                                     Text(
-                                      money(
+                                      // Sin precio todavía no hay margen que mostrar.
+                                      value('price').isEmpty ? '—' : money(
                                         cents(value('price')) -
                                             cents(value('cost')),
                                       ),

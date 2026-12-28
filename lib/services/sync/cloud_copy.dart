@@ -222,21 +222,52 @@ Future<void> saveCloudCopy(Shop shop, {bool replace = false}) async {
   });
 }
 
+Future<void> _removePhotos() async {
+  final folder = cloudUser!.id;
+  final photos = (await _storedPhotos()).toList();
+  for (var i = 0; i < photos.length; i += 100) {
+    await cloud!.storage.from(_photoBucket).remove([
+      for (final key in photos.sublist(i, min(i + 100, photos.length))) '$folder/$key',
+    ]);
+  }
+}
+
+/// Qué pasó al eliminar la cuenta, en palabras de quien usa la app.
+String accountDeletionIssue(Object error, String support) {
+  final text = '$error';
+  if (RegExp('SocketException|ClientException|Failed host lookup|TimeoutException|RetryableFetch').hasMatch(text)) {
+    return 'No hay conexión. Revisa tu Internet e inténtalo de nuevo.';
+  }
+  final code = switch (error) {
+    PostgrestException e => e.code ?? 'datos',
+    StorageException e => 'fotos ${e.statusCode ?? ''}'.trim(),
+    _ => 'app',
+  };
+  if (code == 'PGRST301' || code == 'PGRST303' || text.contains('Not signed in')) {
+    return 'Tu sesión venció. Cierra sesión, vuelve a entrar e inténtalo de nuevo.';
+  }
+  return 'No se pudo eliminar y tu negocio sigue intacto. '
+      'Escríbenos a $support con este código: $code.';
+}
+
 /// Elimina la cuenta, su copia y sus fotos, y luego los datos de este equipo.
 /// Si algo falla antes de borrar la cuenta, el negocio sigue intacto aquí.
 Future<void> deleteCloudAccount(Shop shop) async {
   final copied = shop.data['cloudCopy'] == true;
   if (copied) await shop.commit(() => shop.data['cloudCopy'] = false);
   try {
-    final folder = cloudUser!.id;
-    final photos = (await _storedPhotos()).toList();
-    for (var i = 0; i < photos.length; i += 100) {
-      await cloud!.storage.from(_photoBucket).remove([
-        for (final key in photos.sublist(i, min(i + 100, photos.length))) '$folder/$key',
-      ]);
-    }
-    if (await cloud!.rpc('delete_my_account') != true) {
-      throw StateError('No se pudo eliminar la cuenta.');
+    // Una copia automática que ya estaba en camino puede subir una foto más:
+    // el servidor lo avisa y se vuelve a intentar.
+    for (var turn = 1; ; turn++) {
+      await _removePhotos();
+      try {
+        // Falso: la cuenta ya no existe, por un intento anterior sin respuesta.
+        await cloud!.rpc('delete_my_account');
+        break;
+      } on PostgrestException catch (e) {
+        if (turn == 3 || !e.message.contains('Photos pending')) rethrow;
+        await Future<void>.delayed(const Duration(seconds: 2));
+      }
     }
   } catch (_) {
     // La copia vuelve a quedar activa y pendiente: repone las fotos quitadas.

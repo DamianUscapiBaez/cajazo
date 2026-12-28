@@ -2,6 +2,7 @@
 // Cajazo | Gestión de productos, escaneo, movimientos y consultas de inventario.
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/features/subscriptions/screens/license_sheet.dart';
 import 'package:pos_pro/app/app_layout.dart';
 import 'package:pos_pro/app/workspace_state.dart';
 import 'package:pos_pro/data/classification_repository.dart';
@@ -58,6 +59,8 @@ mixin ProductsModule on WorkspaceState {
   }) async {
     Data? lastSaved;
     while (mounted) {
+    if (product == null && !await allowProduct(context, s)) return lastSaved;
+    if (!mounted) return lastSaved;
     final screen = ProductFormScreen(
           repository: ProductRepository(s, save),
           classification: ClassificationRepository(s, save),

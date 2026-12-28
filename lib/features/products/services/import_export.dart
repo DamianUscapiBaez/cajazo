@@ -2,6 +2,7 @@
 // Cajazo | Importación y exportación de productos.
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/features/subscriptions/screens/license_sheet.dart';
 import 'package:pos_pro/app/workspace_state.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/products/services/product_import_service.dart';
@@ -21,6 +22,7 @@ mixin ImportExportModule on WorkspaceState {
   /// Lee productos de un archivo y aplica las validaciones de importación.
   @override
   Future<void> importProducts() async {
+    if (!await allowProduct(context, s, import: true) || !mounted) return;
     final raw = await selectTextFile();
     if (raw == null || !mounted) return;
     final service = ProductImportService(s);
