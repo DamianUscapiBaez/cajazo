@@ -2,7 +2,7 @@
 
 Punto de venta para bodegas y pequeños negocios, hecho en Flutter. Un producto de **NURIA**.
 
-Versión **1.39.2+74** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
+Versión **1.40.0+76** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
 
 **Contenido**
 

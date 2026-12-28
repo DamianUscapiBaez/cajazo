@@ -53,6 +53,7 @@ class LicenseService extends ChangeNotifier {
 
   Runia? _runia;
   Future<void>? _starting;
+  bool _asked = false;
 
   /// Último rechazo de Runia, para explicarlo.
   RuniaException? problem;
@@ -123,14 +124,11 @@ class LicenseService extends ChangeNotifier {
   }
 
   /// Lee la licencia del equipo o empieza su prueba. No usa Internet.
-  /// Verdadero solo cuando la prueba empezó en este momento.
-  Future<bool> open(Shop shop) async {
-    if (!licensingEnabled || shop.db == null) return false;
-    var began = false;
+  Future<void> open(Shop shop) async {
+    if (!licensingEnabled || shop.db == null) return;
     try {
       _runia ??= await (_opening ??= _open(shop.db!));
       if (!registered && _from == 0) {
-        began = !needsKey;
         _from = _seen = _now;
         await _store!.put('trial', '$_from');
         await _store!.put('seen', '$_seen');
@@ -140,7 +138,6 @@ class LicenseService extends ChangeNotifier {
     } finally {
       _opening = null;
     }
-    return began;
   }
 
   /// Un rechazo de Runia se recuerda: cerrar la app no devuelve la prueba.
@@ -163,7 +160,9 @@ class LicenseService extends ChangeNotifier {
     try {
       await _touch();
       if (!registered) {
-        if (needsKey) return;
+        // Se pregunta una vez por apertura: el dueño pudo liberar un equipo.
+        if (needsKey && _asked) return;
+        _asked = true;
         final business = await _business(shop, save);
         await runia.startTrial(name: '${shop.data['company']?['name'] ?? 'Mi negocio'}',
           email: cloudUser?.email, business: business, used: Duration(milliseconds: _now - _from));

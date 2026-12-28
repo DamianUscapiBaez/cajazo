@@ -1,0 +1,21 @@
+<!-- Se suma al manifiesto principal al compilar en release. Lector de los
+     avisos de pago; solo funciona si la persona lo activa en Android. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Desde Android 11 hay que declarar que se usará la voz del celular. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
+    </queries>
+    <application>
+        <service
+            android:name="com.pospro.pos_pro.PaymentListener"
+            android:label="Cajazo: avisos de Yape y Plin"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

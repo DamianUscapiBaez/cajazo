@@ -12,6 +12,7 @@ import 'package:pos_pro/shared/widgets/adaptive_modal.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
 import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajito.dart';
 
 String _days(RuniaLicense l) => switch (l.daysLeft) {
   null => 'No vence',
@@ -86,7 +87,7 @@ class _LicenseSheet extends StatefulWidget {
 class _LicenseSheetState extends State<_LicenseSheet> {
   final service = LicenseService.instance;
   final key = TextEditingController();
-  bool busy = false;
+  bool busy = false, typing = false;
   String? error;
   RuniaPlan? chosen;
 
@@ -131,15 +132,12 @@ class _LicenseSheetState extends State<_LicenseSheet> {
     final (title, detail) = licenseText(service, widget.shop);
     return SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(
       mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        ToneIcon(l.canOperate ? Icons.workspace_premium_outlined : Icons.lock_clock_outlined,
-          tone: l.canOperate ? IconTone.primary : IconTone.amber),
-        const SizedBox(width: 12),
-        Expanded(child: Text(title, style: theme.textTheme.titleLarge)),
-      ]),
-      const SizedBox(height: 12),
-      Text(detail, style: theme.textTheme.bodyLarge),
-      if (l.devices > 0) Padding(padding: const EdgeInsets.only(top: 4),
+      _LicenseBanner(title: title, detail: l.status == RuniaStatus.trial ? null : detail, license: l),
+      if (l.status == RuniaStatus.trial && !service.registered) Padding(padding: const EdgeInsets.only(top: 12),
+        child: Text(service.problem == null || service.problem!.isOffline
+            ? 'Se registra sola cuando haya Internet.' : 'Todavía no se pudo registrar: ${service.problem!.message}',
+          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
+      if (l.devices > 0 && l.status != RuniaStatus.trial) Padding(padding: const EdgeInsets.only(top: 4),
         child: Text('Hasta ${plural(l.devices, 'equipo')}.',
           style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
       // Google Play no permite activar compras hechas fuera de la tienda.
@@ -150,7 +148,11 @@ class _LicenseSheetState extends State<_LicenseSheet> {
             onChoose: supportWhatsapp.isEmpty || busy ? null : (p) => setState(() => chosen = p)),
         ],
         const SizedBox(height: 20),
-        TextField(controller: key, enabled: !busy, autocorrect: false,
+        // Durante la prueba casi nadie tiene una clave: el campo no estorba.
+        if (!typing && l.canOperate) OutlinedButton(onPressed: () => setState(() => typing = true),
+          child: const Text('Ya tengo una clave'))
+        else ...[
+        TextField(controller: key, autofocus: typing, enabled: !busy, autocorrect: false,
           textCapitalization: TextCapitalization.characters,
           onChanged: (_) => setState(() => error = null),
           onSubmitted: (_) => run(() => service.activate(key.text, widget.shop), 'Tu plan está activo'),
@@ -162,6 +164,7 @@ class _LicenseSheetState extends State<_LicenseSheet> {
           onPressed: busy || key.text.trim().isEmpty ? null
               : () => run(() => service.activate(key.text, widget.shop), 'Tu plan está activo'),
           child: Text(busy ? 'Comprobando…' : 'Activar')),
+        ],
         if (supportWhatsapp.isNotEmpty) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(onPressed: busy ? null : contact,
@@ -179,6 +182,38 @@ class _LicenseSheetState extends State<_LicenseSheet> {
       }, 'Licencia actualizada'), child: const Text('Volver a comprobar')),
     ]));
   });
+}
+
+/// Estado de la licencia con los colores de Cajazo.
+class _LicenseBanner extends StatelessWidget {
+  final String title;
+  final String? detail;
+  final RuniaLicense license;
+  const _LicenseBanner({required this.title, required this.detail, required this.license});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme, ink = cs.onPrimaryFixed;
+    final days = license.status == RuniaStatus.trial ? license.daysLeft : null;
+    return Container(padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
+      decoration: BoxDecoration(color: cs.primaryFixed, borderRadius: BorderRadius.circular(AppRadius.md)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: displayType(days == null ? 24 : 18, color: ink, height: 1.15)),
+            const SizedBox(height: 4),
+            if (days != null) Text(days == 1 ? 'Termina hoy' : 'Te quedan $days días',
+              style: displayType(28, color: ink, height: 1.1))
+            else if (detail != null) Text(detail!, style: TextStyle(fontSize: 16, height: 1.4, color: ink)),
+          ])),
+          const SizedBox(width: 12),
+          Cajito(width: 64, mood: license.canOperate ? CajitoMood.happy : CajitoMood.hello),
+        ]),
+        if (days != null) Padding(padding: const EdgeInsets.only(top: 16), child: ExcludeSemantics(
+          child: LinearProgressIndicator(value: (days / trialDays).clamp(0.0, 1.0), minHeight: 8,
+            borderRadius: BorderRadius.circular(4), color: ink, backgroundColor: Colors.white))),
+      ]));
+  }
 }
 
 /// Los planes publicados en Runia. Sin [onChoose] solo se muestran.

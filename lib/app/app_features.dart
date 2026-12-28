@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 /// Igual que en pubspec.yaml; tool/check_structure.py avisa si no coinciden.
-const appVersion = '1.39.2';
-const appBuild = 74;
+const appVersion = '1.40.0';
+const appBuild = 76;
 
 /// Funciones que se pueden apagar al compilar.
 abstract final class AppFeatures {

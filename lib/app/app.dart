@@ -192,7 +192,7 @@ class _App extends State<PosProApp> {
         ? BusinessSetupScreen(shop: s, onDone: () => setState(() {}))
         : KeyedSubtree(
             key: ValueKey(s.workspace),
-            child: widget.showWelcome && licensingEnabled
+            child: widget.showWelcome
                 ? LicenseGate(shop: s, service: LicenseService.instance,
                     builder: () => PosShell(s, () => setState(() {})))
                 : PosShell(s, () => setState(() {})),

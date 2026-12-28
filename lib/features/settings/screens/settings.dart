@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/features/tutorial/screens/tutorial_screen.dart';
 import 'package:pos_pro/app/app_features.dart';
 import 'package:pos_pro/app/app_layout.dart';
 import 'package:pos_pro/app/theme.dart';
@@ -481,6 +482,9 @@ mixin SettingsModule on WorkspaceState {
     section('Ayuda'),
 
     _settingsGroup([
+      _setting(Icons.play_circle_outline, 'Aprende con Cajito', 'Practica una venta en un minuto',
+        () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (page) =>
+          TutorialScreen(onDone: () => Navigator.pop(page))))),
       _setting(
         Icons.help_outline,
         'Guía de Cajazo',

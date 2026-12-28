@@ -157,7 +157,10 @@ class _EmailAccessState extends State<_EmailAccess> {
 
 class WelcomeScreen extends StatefulWidget {
   final Future<void> Function() onGuest;
-  const WelcomeScreen({super.key, required this.onGuest});
+
+  /// Hay cuentas configuradas. Las pruebas lo fijan a mano.
+  final bool? online;
+  const WelcomeScreen({super.key, required this.onGuest, this.online});
   @override
   State<WelcomeScreen> createState() => _WelcomeState();
 }
@@ -184,7 +187,7 @@ class _WelcomeState extends State<WelcomeScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final online = cloud != null;
+    final online = widget.online ?? cloud != null;
     final muted = theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant);
     final size = MediaQuery.sizeOf(context);
     final roomy = size.width >= 600;
@@ -220,12 +223,19 @@ class _WelcomeState extends State<WelcomeScreen> {
                       textStyle: displayType(18, height: 1.2)),
                     onPressed: busy ? null : () => emailLogin(context),
                     child: const Text('Usar mi correo')),
+                  const SizedBox(height: 12),
+                  // No necesita Internet ni cuenta: después puede pasar sus datos a una.
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(58),
+                      textStyle: displayType(18, height: 1.2)),
+                    onPressed: busy ? null : () => execute(widget.onGuest),
+                    child: const Text('Entrar como invitado')),
                 ],
                 if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
                   child: Text(error!, textAlign: TextAlign.center,
                     style: TextStyle(color: cs.error))),
                 const SizedBox(height: 16),
-                Text(online ? 'Después puedes vender sin Internet.'
+                Text(online ? 'Como invitado no necesitas Internet. Tus datos quedan en este equipo.'
                     : 'Sin registro y sin Internet. Tus datos quedan en este equipo.',
                   textAlign: TextAlign.center, style: muted),
                 TextButton(

@@ -1,13 +1,18 @@
-// Bienvenida a la prueba gratis: una sola vez, al terminar los datos del negocio.
+// Primera entrada: abre la licencia del equipo y deja que Cajito dé la bienvenida.
 // No usa Internet; Runia registra la prueba después.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:runia/runia.dart';
 
-import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/data/store.dart';
+import 'package:pos_pro/features/tutorial/screens/tutorial_screen.dart';
 import 'package:pos_pro/services/license/license_service.dart';
 import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+
+/// Cajito sale una vez por negocio, y nunca a quien ya venía trabajando.
+bool needsTutorial(Shop shop) => shop.data['tutorialSeen'] != true &&
+    shop.rows('sales').isEmpty && shop.rows('products').isEmpty;
 
 class LicenseGate extends StatefulWidget {
   final Shop shop;
@@ -19,8 +24,8 @@ class LicenseGate extends StatefulWidget {
 }
 
 class _LicenseGateState extends State<LicenseGate> {
-  /// Nulo mientras se lee la licencia del equipo.
-  bool? welcome;
+  bool ready = false;
+  late bool tutorial = needsTutorial(widget.shop);
 
   @override
   void initState() {
@@ -29,33 +34,25 @@ class _LicenseGateState extends State<LicenseGate> {
   }
 
   Future<void> _open() async {
-    final started = await widget.service.open(widget.shop);
-    // A quien ya venía usando Cajazo no se le interrumpe.
-    final used = widget.shop.rows('sales').isNotEmpty || widget.shop.rows('products').isNotEmpty;
-    if (mounted) setState(() => welcome = started && !used);
+    await widget.service.open(widget.shop);
+    if (mounted) setState(() => ready = true);
+  }
+
+  Future<void> _finish() async {
+    setState(() => tutorial = false);
+    try {
+      await widget.shop.commit(() => widget.shop.data['tutorialSeen'] = true);
+    } catch (e) {
+      debugPrint('Tutorial: $e'); // Volverá a salir la próxima vez.
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (welcome == false) return widget.builder();
-    if (welcome == null) return const Scaffold(body: Center(child: CajazoMark(size: 72)));
-    final theme = Theme.of(context), cs = theme.colorScheme;
-    return Scaffold(body: SafeArea(child: Center(child: SingleChildScrollView(
-      padding: const EdgeInsets.all(28),
-      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Align(alignment: Alignment.centerLeft, child: CajazoMark(size: 76)),
-          const SizedBox(height: 20),
-          Text('Tu prueba gratis empezó', style: displayType(30, color: cs.onSurface, height: 1.1)),
-          const SizedBox(height: 10),
-          Text('Tienes $trialDays días para usar Cajazo completo, también sin Internet. No pagas nada ahora.'
-            '${widget.shop.workspace == 'local' ? ' Después puedes seguir gratis con $freeSales ventas al día.' : ''}',
-            style: theme.textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant)),
-          const SizedBox(height: 28),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56),
-              textStyle: displayType(18, height: 1.2)),
-            onPressed: () => setState(() => welcome = false), child: const Text('Empezar')),
-        ]))))));
+    if (!ready) return const Scaffold(body: Center(child: CajazoMark(size: 72)));
+    if (!tutorial) return widget.builder();
+    final license = widget.service.license;
+    return TutorialScreen(onDone: _finish,
+      trialDays: license.status == RuniaStatus.trial ? license.daysLeft : null);
   }
 }
