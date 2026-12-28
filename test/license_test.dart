@@ -58,7 +58,7 @@ void main() {
     final service = LicenseService()..problem = const RuniaException('product', 'x');
     expect(licenseText(service, Shop(workspace: 'cuenta')).$1, 'Tu prueba gratis no empezó');
     service.problem = const RuniaException('needs_key', 'x');
-    expect(licenseText(service, Shop(workspace: 'cuenta')).$1, 'Activa tu plan');
+    expect(licenseText(service, Shop(workspace: 'cuenta')).$1, 'Modo gratis');
   });
 
   test('La prueba del equipo dura 15 días y no depende de Internet', () {
@@ -77,6 +77,7 @@ void main() {
     expect(activeProducts(shop), 1);
     final service = LicenseService();
     expect(service.isFree(shop), isTrue);
-    expect(service.isFree(Shop(workspace: 'cuenta')), isFalse);
+    expect(service.isFree(Shop(workspace: 'cuenta')), isTrue);
+    expect(service.isFree(Shop(workspace: practiceWorkspace)), isFalse);
   });
 }

@@ -146,7 +146,7 @@ class _Home extends WorkspaceState
     if (!mounted || !soon || _warned == date()) return;
     _warned = date();
     // Terminó la prueba o el plan: se muestran los planes sin esperar a que venda.
-    if (!service.license.canOperate && !service.isFree(s) && page == 1 && !busy && cart.isEmpty &&
+    if (service.isFree(s) && s.workspace != 'local' && page == 1 && !busy && cart.isEmpty &&
         _tour == null && ModalRoute.of(context)?.isCurrent == true) {
       return showLicense(context, s);
     }

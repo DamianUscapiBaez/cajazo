@@ -22,9 +22,15 @@ String _days(RuniaLicense l) => switch (l.daysLeft) {
 /// Título y explicación de cada situación.
 (String, String) licenseText(LicenseService service, Shop shop) {
   final l = service.license;
-  if (service.isFree(shop) && l.status != RuniaStatus.none || service.isFree(shop) && service.needsKey) {
-    return ('Modo gratis', 'Hoy llevas ${salesOn(shop, date())} de $freeSales ventas y tienes '
-      '${activeProducts(shop)} de $freeProducts productos. Activa tu plan para usarlo sin límites.');
+  if (service.isFree(shop) && (l.status != RuniaStatus.none || service.needsKey)) {
+    return (switch (l.status) {
+      RuniaStatus.expired => l.trial ? 'Tu prueba terminó' : 'Tu plan venció',
+      RuniaStatus.blocked => 'Tu licencia está desactivada',
+      RuniaStatus.offline => 'Conéctate a Internet',
+      _ => 'Modo gratis',
+    }, '${l.status == RuniaStatus.offline ? 'Pasaron muchos días sin conexión. Mientras tanto, sigues en modo gratis. '
+        : 'Sigues en modo gratis. '}Hoy llevas ${salesOn(shop, date())} de $freeSales ventas y tienes '
+      '${activeProducts(shop)} de $freeProducts productos. Activa tu plan para quitar los límites.');
   }
   return switch (l.status) {
     RuniaStatus.trial => ('Prueba gratis', '${_days(l)}.${service.registered ? ''
@@ -32,12 +38,8 @@ String _days(RuniaLicense l) => switch (l.daysLeft) {
         : ' Todavía no se pudo registrar: ${service.problem!.message}'}'),
     RuniaStatus.active => (service.currentPlan == null ? 'Plan activo' : planTitle(service.currentPlan!), l.expiresAt == null ? 'No vence.'
         : '${_days(l)}. Vence el ${displayStamp(l.expiresAt!.toIso8601String().substring(0, 10))}.'),
-    RuniaStatus.expired => (l.trial ? 'Tu prueba terminó' : 'Tu plan venció',
-      'Tus datos siguen aquí: puedes verlos y exportarlos. Para registrar ventas nuevas, activa tu plan.'),
-    RuniaStatus.offline => ('Conéctate a Internet',
-      'Pasaron muchos días sin conexión. Conéctate un momento para seguir vendiendo.'),
-    RuniaStatus.blocked => ('Tu licencia está desactivada',
-      'Escríbenos para revisarla. Tus datos siguen aquí.'),
+    // Las demás siempre están en modo gratis y ya se explicaron arriba.
+    RuniaStatus.expired || RuniaStatus.offline || RuniaStatus.blocked => ('Modo gratis', ''),
     RuniaStatus.none when service.problem != null && !service.problem!.isOffline =>
       (service.needsKey ? 'Activa tu plan' : 'Tu prueba gratis no empezó', service.problem!.message),
     RuniaStatus.none => ('Empieza tu prueba gratis',

@@ -134,6 +134,32 @@ def render_deletion(config):
         ('Privacidad', f'<p><a href="{html.escape(config["CAJAZO_PRIVACY_URL"])}">Política de privacidad</a>.</p>')
     ])
 
+def render_terms(config):
+    contact = html.escape(config['CAJAZO_SUPPORT_EMAIL'])
+    return page('Términos y condiciones de Cajazo', [
+        ('Aceptación', '<p>Al usar Cajazo aceptas estos términos. Cajazo es un producto de Runia, para comerciantes mayores de 18 años.</p>'),
+        ('Qué es Cajazo', '<p>Es una aplicación para registrar ventas, productos y caja. Los comprobantes que genera son internos: '
+         'no son boletas ni facturas electrónicas y no reemplazan tus obligaciones ante SUNAT.</p>'),
+        ('Pagos de tus clientes', '<p>Cajazo registra tus cobros, pero no mueve dinero ni garantiza que un pago llegó. '
+         'Los avisos de Yape y Plin son una ayuda: comprueba siempre el pago en tu propia aplicación o banco.</p>'),
+        ('Prueba gratis y planes', '<p>Puedes probar Cajazo 15 días. La prueba se da una vez por negocio y equipo. '
+         'Después puedes contratar un plan. Antes de pagar verás su precio, su duración, cuántos equipos incluye y qué trae. '
+'Si tu plan vence no borramos tus datos: puedes verlos y exportarlos, y sigues en el modo gratis, con un límite de ventas al día '
+         'y de productos.</p>'),
+        ('Tu clave', '<p>La clave de activación es para tu negocio y para la cantidad de equipos de tu plan. '
+         'No la vendas ni la compartas. Podemos desactivar una clave usada de forma fraudulenta.</p>'),
+        ('Tus datos y tus copias', '<p>Los datos de tu negocio son tuyos. Se guardan en tu dispositivo, así que si se pierde o se daña y '
+         'no tienes una copia, puede que no se recuperen. Haz copias de seguridad con frecuencia. Revisa la '
+         '<a href="privacidad.html">política de privacidad</a>.</p>'),
+        ('Uso correcto', '<p>Usa Cajazo solo para actividades legales y con datos que tengas permiso de registrar. '
+         'No intentes alterar la aplicación ni saltarte sus límites.</p>'),
+        ('Funcionamiento', '<p>Trabajamos para que Cajazo funcione bien, pero puede tener fallas o interrupciones. '
+         'Revisa tus importes, tu stock y tu cierre de caja antes de tomar decisiones.</p>'),
+        ('Tus derechos', '<p>Estos términos se rigen por las leyes del Perú y no limitan los derechos que te dan como consumidor.</p>'),
+        ('Cambios y contacto', f'<p>Publicaremos aquí cualquier cambio. Si tienes dudas o un reclamo, escríbenos a '
+         f'<a href="mailto:{contact}">{contact}</a> o por <a href="https://wa.me/51942833044">WhatsApp</a>.</p>'),
+    ])
+
 def validate(config):
     if config.get('CAJAZO_PLAY_RELEASE') != 'true':
         raise ValueError('Configuración de Google Play no válida.')
@@ -182,6 +208,7 @@ def main():
             raise ValueError('Usa URLs distintas para privacidad y eliminación de cuenta.')
     PUBLIC.mkdir(exist_ok=True)
     (PUBLIC / 'privacidad.html').write_text(render_policy(config), encoding='utf-8')
+    (PUBLIC / 'terminos.html').write_text(render_terms(config), encoding='utf-8')
     deletion = PUBLIC / 'eliminar-cuenta.html'
     if args.modo == 'nube':
         deletion.write_text(render_deletion(config), encoding='utf-8')

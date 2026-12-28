@@ -54,7 +54,7 @@ class LicenseService extends ChangeNotifier {
 
   Runia? _runia;
   Future<void>? _starting;
-  bool _asked = false;
+  String _consulted = ''; // Día y cuenta de la última respuesta de Runia.
 
   /// Último rechazo de Runia, para explicarlo.
   RuniaException? problem;
@@ -101,8 +101,9 @@ class LicenseService extends ChangeNotifier {
   /// Runia ya conoce a este equipo o negocio y pide la clave.
   bool get needsKey => const {'needs_key', 'seats', 'installation', 'suspended'}.contains(problem?.code);
 
-  /// Invitado sin prueba ni plan: sigue usando Cajazo, con topes.
-  bool isFree(Shop shop) => shop.workspace == 'local' && !license.canOperate;
+  /// Sin prueba ni plan, o con la licencia desactivada: sigue usando Cajazo,
+  /// con topes. Vale igual para invitados y cuentas.
+  bool isFree(Shop shop) => !shop.isPractice && !license.canOperate;
 
   /// Solo registrar cosas nuevas depende de la licencia. Ver y exportar, nunca.
   bool canSell(Shop shop) {
@@ -158,24 +159,33 @@ class LicenseService extends ChangeNotifier {
     await open(shop);
     final runia = _runia;
     if (runia == null) return;
+    final today = '${date()} ${shop.workspace}';
     try {
       await _touch();
       if (!registered) {
-        // Se pregunta una vez por apertura: el dueño pudo liberar un equipo.
-        if (needsKey && _asked) return;
-        _asked = true;
+        // Tras un rechazo se vuelve a preguntar al día siguiente o con otra cuenta.
+        if (needsKey && _consulted == today) return;
         final business = await _business(shop, save);
         await runia.startTrial(name: '${shop.data['company']?['name'] ?? 'Mi negocio'}',
           email: cloudUser?.email, business: business, used: Duration(milliseconds: _now - _from));
-      } else if (runia.shouldRefresh) {
+      } else {
+        // Una vez al día por equipo: Runia puede dormir el resto del tiempo.
+        if (_consulted.startsWith(date())) return;
         await runia.refresh();
       }
+      await _answered(today);
       await _settle(null);
     } on RuniaException catch (e) {
+      if (!e.isOffline) await _answered(today);
       await _settle(e);
     } catch (e) {
       debugPrint('Licencia: $e');
     }
+  }
+
+  Future<void> _answered(String when) async {
+    _consulted = when;
+    await _store?.put('consulted', when);
   }
 
   Future<Runia> _open(Database db) async {
@@ -196,6 +206,7 @@ class LicenseService extends ChangeNotifier {
     await runia.load();
     _from = int.tryParse(await store.get('trial') ?? '') ?? 0;
     _seen = int.tryParse(await store.get('seen') ?? '') ?? 0;
+    _consulted = await store.get('consulted') ?? '';
     final denied = await store.get('denied') ?? '';
     if (denied.isNotEmpty) problem = RuniaException('needs_key', denied);
     return runia;

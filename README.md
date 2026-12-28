@@ -2,7 +2,7 @@
 
 Punto de venta para bodegas y pequeños negocios, hecho en Flutter. Un producto de **NURIA**.
 
-Versión **1.43.2+82** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
+Versión **1.43.5+85** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
 
 **Contenido**
 
@@ -152,7 +152,7 @@ La página para clientes está en `tienda/publicar/` y lee los planes de Runia: 
 
 Las prácticas de «Aprende con Cajito» usan la aplicación real con datos inventados. Sus pasos están en `lib/features/learn/guides.dart` y se comprueban con `flutter test test/practice_test.dart`.
 
-La prueba de 15 días empieza en el equipo al crear el negocio, con cuenta o como invitado y aunque no haya Internet. Al conectarse se registra en Runia, que descuenta los días ya usados y reconoce a quien ya tuvo su prueba. Al terminar, el invitado sigue en modo gratis (3 ventas al día y 10 productos, en `license_service.dart`); con cuenta se necesita un plan para vender. Al terminar solo se detienen las **ventas nuevas**; ver y exportar siempre funciona. El SDK está en `packages/runia`.
+La prueba de 15 días empieza en el equipo al crear el negocio, con cuenta o como invitado y aunque no haya Internet. Al conectarse se registra en Runia, que descuenta los días ya usados y reconoce a quien ya tuvo su prueba. Al terminar, o si desactivas la licencia, todos siguen en modo gratis (3 ventas al día y 10 productos, en `license_service.dart`); ver y exportar siempre funciona. La app consulta a Runia una vez al día, la primera vez que se abre con Internet; «Volver a comprobar» lo hace al momento. El SDK está en `packages/runia`.
 
 ### Cotizaciones y crédito
 
