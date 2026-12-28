@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:runia/runia.dart' show RuniaStatus;
 
 import 'package:pos_pro/app/app_layout.dart';
 import 'package:pos_pro/app/theme.dart';
@@ -33,6 +34,8 @@ import 'package:pos_pro/features/settings/screens/settings.dart';
 import 'package:pos_pro/features/shipping/screens/shipping_labels.dart';
 import 'package:pos_pro/features/units/screens/units_screen.dart';
 import 'package:pos_pro/features/variants/screens/variants_screen.dart';
+import 'package:pos_pro/features/subscriptions/screens/license_sheet.dart';
+import 'package:pos_pro/services/license/license_service.dart';
 import 'package:pos_pro/services/notifications/stock_alerts.dart';
 import 'package:pos_pro/services/payments/payment_watch.dart';
 import 'package:pos_pro/services/photos/photo_queue.dart';
@@ -98,10 +101,28 @@ class _Home extends WorkspaceState
     _stock; // Lo que ya estaba bajo al abrir no se vuelve a avisar.
     _planCopy();
     unawaited(_payments.start());
+    unawaited(_checkLicense());
     if (cloud != null) _updateTimer = Timer(const Duration(seconds: 4), _lookForUpdate);
   }
 
   Timer? _updateTimer;
+  static String _warned = '';
+
+  /// Empieza o renueva la licencia y avisa, una vez al día, si está por terminar.
+  Future<void> _checkLicense() async {
+    final service = LicenseService.instance;
+    await service.start(s, save);
+    final left = service.license.daysLeft;
+    final soon = service.license.status != RuniaStatus.none &&
+        (!service.license.canOperate || (left != null && left <= 3));
+    if (!mounted || !soon || _warned == date()) return;
+    _warned = date();
+    final (title, detail) = licenseText(service);
+    showNotice(context, service.license.canOperate ? '$title. $detail' : title,
+      action: SnackBarAction(label: 'Ver', onPressed: () {
+        if (mounted) unawaited(showLicense(context, s));
+      }));
+  }
 
   /// Yape y Plin que llegan mientras se usa cualquier otra pantalla.
   late final PaymentWatch _payments = PaymentWatch((fresh) {
@@ -185,6 +206,7 @@ class _Home extends WorkspaceState
     if (foreground) {
       unawaited(live.flush());
       unawaited(_payments.start());
+      unawaited(_checkLicense());
       _planCopy();
     } else if (state == AppLifecycleState.paused) {
       _payments.stop();

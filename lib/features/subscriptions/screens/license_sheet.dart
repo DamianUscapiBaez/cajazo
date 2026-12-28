@@ -1,0 +1,209 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:runia/runia.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'package:pos_pro/app/theme.dart';
+import 'package:pos_pro/data/store.dart';
+import 'package:pos_pro/services/license/license_service.dart';
+import 'package:pos_pro/services/sync/cloud_connection.dart' show playRelease;
+import 'package:pos_pro/shared/widgets/adaptive_modal.dart';
+import 'package:pos_pro/shared/widgets/app_notice.dart';
+import 'package:pos_pro/shared/widgets/app_ui.dart';
+import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+
+String _days(RuniaLicense l) => switch (l.daysLeft) {
+  null => 'No vence',
+  1 => 'Termina hoy',
+  final n => 'Te quedan ${plural(n, 'día')}',
+};
+
+/// Título y explicación de cada situación.
+(String, String) licenseText(LicenseService service) {
+  final l = service.license;
+  return switch (l.status) {
+    RuniaStatus.trial => ('Prueba gratis', '${_days(l)}.'),
+    RuniaStatus.active => (service.currentPlan == null ? 'Plan activo' : planTitle(service.currentPlan!), l.expiresAt == null ? 'No vence.'
+        : '${_days(l)}. Vence el ${displayStamp(l.expiresAt!.toIso8601String().substring(0, 10))}.'),
+    RuniaStatus.expired => (l.trial ? 'Tu prueba terminó' : 'Tu plan venció',
+      'Tus datos siguen aquí: puedes verlos y exportarlos. Para registrar ventas nuevas, activa tu plan.'),
+    RuniaStatus.offline => ('Conéctate a Internet',
+      'Pasaron muchos días sin conexión. Conéctate un momento para seguir vendiendo.'),
+    RuniaStatus.blocked => ('Tu licencia está desactivada',
+      'Escríbenos para revisarla. Tus datos siguen aquí.'),
+    RuniaStatus.none when service.problem != null && !service.problem!.isOffline =>
+      ('Activa tu plan', service.problem!.message),
+    RuniaStatus.none => ('Empieza tu prueba gratis',
+      'Conéctate a Internet una vez para empezarla.'),
+  };
+}
+
+/// «Plan Mensual», aunque en el panel ya se haya escrito con «Plan».
+String planTitle(RuniaPlan p) =>
+    p.name.toLowerCase().startsWith('plan') ? p.name : 'Plan ${p.name}';
+
+/// «S/ 20.00 al mes».
+String planPrice(RuniaPlan p) {
+  final amount = p.currency == 'PEN' ? money(p.price)
+      : '${p.currency} ${(p.price / 100).toStringAsFixed(2)}';
+  return '$amount ${switch (p.cycle) { 'monthly' => 'al mes', 'yearly' => 'al año', _ => 'pago único' }}';
+}
+
+/// Falso si la venta no puede seguir. Explica por qué y permite activar.
+Future<bool> allowSale(BuildContext context, Shop shop) async {
+  final service = LicenseService.instance;
+  if (service.canSell(shop)) return true;
+  await showLicense(context, shop);
+  return service.canSell(shop);
+}
+
+Future<void> showLicense(BuildContext context, Shop shop) =>
+    adaptiveModal<void>(context, _LicenseSheet(shop: shop));
+
+class _LicenseSheet extends StatefulWidget {
+  final Shop shop;
+  const _LicenseSheet({required this.shop});
+  @override
+  State<_LicenseSheet> createState() => _LicenseSheetState();
+}
+
+class _LicenseSheetState extends State<_LicenseSheet> {
+  final service = LicenseService.instance;
+  final key = TextEditingController();
+  bool busy = false;
+  String? error;
+  RuniaPlan? chosen;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!playRelease) unawaited(service.loadPlans());
+  }
+
+  @override
+  void dispose() {
+    key.dispose();
+    super.dispose();
+  }
+
+  Future<void> run(Future<String?> Function() task, String done) async {
+    if (busy) return;
+    FocusScope.of(context).unfocus();
+    setState(() { busy = true; error = null; });
+    final reason = await task();
+    if (!mounted) return;
+    setState(() { busy = false; error = reason; });
+    if (reason == null && service.license.canOperate) {
+      showNotice(context, done, tone: NoticeTone.success);
+      Navigator.pop(context);
+    }
+  }
+
+  Future<void> contact() async {
+    final text = Uri.encodeComponent('Hola, quiero ${chosen == null ? 'activar Cajazo'
+        : 'el ${planTitle(chosen!)} de Cajazo (${planPrice(chosen!)})'} para '
+        '${widget.shop.data['company']?['name'] ?? 'mi negocio'}.');
+    final opened = await launchUrl(Uri.parse('https://wa.me/$supportWhatsapp?text=$text'),
+      mode: LaunchMode.externalApplication);
+    if (!opened && mounted) showNotice(context, 'No se pudo abrir WhatsApp.');
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(listenable: service, builder: (context, _) {
+    final theme = Theme.of(context);
+    final l = service.license;
+    final (title, detail) = licenseText(service);
+    return SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(
+      mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        ToneIcon(l.canOperate ? Icons.workspace_premium_outlined : Icons.lock_clock_outlined,
+          tone: l.canOperate ? IconTone.primary : IconTone.amber),
+        const SizedBox(width: 12),
+        Expanded(child: Text(title, style: theme.textTheme.titleLarge)),
+      ]),
+      const SizedBox(height: 12),
+      Text(detail, style: theme.textTheme.bodyLarge),
+      if (l.devices > 0) Padding(padding: const EdgeInsets.only(top: 4),
+        child: Text('Hasta ${plural(l.devices, 'equipo')}.',
+          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
+      // Google Play no permite activar compras hechas fuera de la tienda.
+      if (!playRelease) ...[
+        if (service.plans case final plans? when plans.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          PlanOptions(plans: plans, current: service.currentPlan?.code, chosen: chosen?.code,
+            onChoose: supportWhatsapp.isEmpty || busy ? null : (p) => setState(() => chosen = p)),
+        ],
+        const SizedBox(height: 20),
+        TextField(controller: key, enabled: !busy, autocorrect: false,
+          textCapitalization: TextCapitalization.characters,
+          onChanged: (_) => setState(() => error = null),
+          onSubmitted: (_) => run(() => service.activate(key.text, widget.shop), 'Tu plan está activo'),
+          decoration: InputDecoration(labelText: 'Clave de activación',
+            hintText: 'CAJA-XXXX-XXXX-XXXX', errorText: error, errorMaxLines: 3)),
+        const SizedBox(height: 16),
+        FilledButton(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52),
+            textStyle: displayType(17, height: 1.2)),
+          onPressed: busy || key.text.trim().isEmpty ? null
+              : () => run(() => service.activate(key.text, widget.shop), 'Tu plan está activo'),
+          child: Text(busy ? 'Comprobando…' : 'Activar')),
+        if (supportWhatsapp.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(onPressed: busy ? null : contact,
+            icon: const Icon(Icons.chat_outlined), label: Text(chosen == null ? 'Pedir mi clave por WhatsApp'
+              : 'Pedir ${planTitle(chosen!)}')),
+        ],
+      ] else if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
+        child: Text(error!, style: TextStyle(color: theme.colorScheme.error))),
+      const SizedBox(height: 4),
+      TextButton(onPressed: busy ? null : () => run(() async {
+        if (l.status != RuniaStatus.none) return service.refresh();
+        service.problem = null;
+        await service.start(widget.shop, (change) async {
+          await widget.shop.commit(change);
+          return true;
+        });
+        return service.problem?.message;
+      }, 'Licencia actualizada'), child: const Text('Volver a comprobar')),
+    ]));
+  });
+}
+
+/// Los planes publicados en Runia. Sin [onChoose] solo se muestran.
+class PlanOptions extends StatelessWidget {
+  final List<RuniaPlan> plans;
+  final String? current, chosen;
+  final ValueChanged<RuniaPlan>? onChoose;
+  const PlanOptions({super.key, required this.plans, this.current, this.chosen, this.onChoose});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('Planes', style: theme.textTheme.titleMedium),
+      for (final plan in plans) Padding(padding: const EdgeInsets.only(top: 8), child: Semantics(
+        button: onChoose != null, selected: plan.code == chosen,
+        child: Material(
+          color: plan.code == chosen ? scheme.primaryContainer : scheme.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: plan.code == chosen ? scheme.primary : scheme.outlineVariant)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(onTap: onChoose == null ? null : () => onChoose!(plan),
+            child: Padding(padding: const EdgeInsets.all(14), child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // En pantallas angostas el precio baja a otra línea.
+              Wrap(spacing: 12, runSpacing: 2, alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text(plan.name, style: theme.textTheme.titleMedium),
+                Text(planPrice(plan), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              ]),
+              const SizedBox(height: 4),
+              Text([if (plan.code == current) 'Tu plan actual', plural(plan.devices, 'equipo'),
+                ...plan.features].join('\n'),
+                style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+            ]))),
+        ))),
+    ]);
+  }
+}

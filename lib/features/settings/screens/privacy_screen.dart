@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pos_pro/data/store.dart';
+import 'package:pos_pro/services/license/license_service.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart';
 import 'package:pos_pro/services/sync/cloud_copy.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
@@ -83,6 +84,11 @@ class PrivacyScreen extends StatelessWidget {
         if (!cloudConfigured) _paragraph(context, 'Modo local',
           'Esta compilación no habilita cuentas ni copias en Supabase. '
           'Puedes trabajar sin registrarte y sin conexión a Internet.'),
+        if (licensingEnabled) _paragraph(context, 'Tu licencia',
+          'Para darte la prueba gratis y activar tu plan, Runia recibe el nombre de tu negocio, '
+          'tu correo si usas una cuenta, el modelo del equipo y una huella que lo identifica. '
+          'No recibe tus ventas, productos ni clientes. Si eliminas tu cuenta, se conserva una '
+          'huella sin tu correo para saber que ya usaste la prueba.'),
         _paragraph(context, 'Público',
           'Cajazo está dirigido a comerciantes y negocios, no a niños.'),
         if (supportEmail.isNotEmpty) _paragraph(context, 'Contacto', supportEmail),

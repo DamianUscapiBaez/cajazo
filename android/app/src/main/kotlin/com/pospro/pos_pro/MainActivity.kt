@@ -290,6 +290,13 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             } else result.notImplemented()
         }
+        MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/device").setMethodCallHandler { call, result ->
+            // Propio de esta app y de este equipo; no cambia al reinstalar.
+            if (call.method == "info") result.success(mapOf(
+                "id" to (Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: ""),
+                "name" to "${Build.MANUFACTURER} ${Build.MODEL}".take(100)))
+            else result.notImplemented()
+        }
         Payments.wake(applicationContext)
         MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/payments").setMethodCallHandler { call, result ->
             val app = applicationContext

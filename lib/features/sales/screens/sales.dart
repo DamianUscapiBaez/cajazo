@@ -11,6 +11,7 @@ import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/variants/screens/variants_screen.dart';
 import 'package:pos_pro/services/documents/documents.dart' show ticket;
 import 'package:pos_pro/services/printers/printer_service.dart';
+import 'package:pos_pro/features/subscriptions/screens/license_sheet.dart';
 import 'package:pos_pro/services/sounds/sounds.dart';
 import 'package:pos_pro/shared/form_fields.dart';
 import 'package:pos_pro/shared/widgets/adaptive_modal.dart';
@@ -526,7 +527,7 @@ mixin SalesModule on WorkspaceState {
   /// Recoge los datos del cobro y delega el registro de la venta a la lógica de negocio.
   @override
   Future<void> checkout({bool credit = false}) async {
-    if (cart.isEmpty) return;
+    if (cart.isEmpty || !await allowSale(context, s) || !mounted) return;
     final selectedLots = <String, List<Data>>{};
     for (final entry in cart.entries) {
       final p = s.product(entry.key);

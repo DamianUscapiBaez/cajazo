@@ -1,0 +1,10 @@
+name: runia
+description: Licencias de Runia para apps Dart y Flutter. Prueba gratis, claves cortas y uso sin Internet.
+version: 1.0.0
+publish_to: none
+environment:
+  sdk: ^3.8.0
+dependencies:
+  crypto: ^3.0.6
+  cryptography: ^2.9.0
+  http: ^1.5.0

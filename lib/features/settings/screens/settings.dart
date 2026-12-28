@@ -11,6 +11,8 @@ import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/account/screens/welcome.dart';
 import 'package:pos_pro/features/settings/screens/company_settings_screen.dart';
 import 'package:pos_pro/features/settings/screens/privacy_screen.dart';
+import 'package:pos_pro/features/subscriptions/screens/license_sheet.dart';
+import 'package:pos_pro/services/license/license_service.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart' show playRelease;
 import 'package:pos_pro/features/settings/screens/payment_methods_screen.dart';
 import 'package:pos_pro/features/settings/widgets/photo_settings_card.dart';
@@ -261,7 +263,12 @@ mixin SettingsModule on WorkspaceState {
       (5, stack([
     section('Mi cuenta'),
     accountCard(),
-    if (!playRelease) _settingsGroup([
+    if (licensingEnabled) ListenableBuilder(listenable: LicenseService.instance, builder: (_, _) {
+      final (title, detail) = licenseText(LicenseService.instance);
+      return _settingsGroup([
+        _setting(Icons.workspace_premium_outlined, title, detail, () => showLicense(context, s)),
+      ]);
+    }) else if (!playRelease) _settingsGroup([
       _setting(
         Icons.workspace_premium_outlined,
         'Planes y dispositivos',

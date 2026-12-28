@@ -2,7 +2,7 @@
 
 Punto de venta para bodegas y pequeños negocios, hecho en Flutter. Un producto de **NURIA**.
 
-Versión **1.36.1+67** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
+Versión **1.38.0+69** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
 
 **Contenido**
 
@@ -131,6 +131,18 @@ Nunca pongas claves privadas ni `service-role` dentro de la app.
 ### Yape y Plin
 
 Al cobrar se muestra tu QR y puedes anotar el código de seguridad o el número de operación. Sale en el recibo y se busca en Historial. En **Ajustes, Métodos de pago** se activa la lectura de avisos de Yape y Plin: el pago aparece al cobrar, también en la web o en otro celular con la misma cuenta. Si no se puede comprobar, se guarda una foto y la venta queda **Por confirmar** en Historial.
+
+### Licencias con Runia
+
+Se activan al compilar con estos datos en `nube.json`. Sin ellos, Cajazo no limita nada.
+
+| Dato | Qué es |
+| --- | --- |
+| `RUNIA_URL` | Dirección de Runia Control, sin `/api` |
+| `RUNIA_PUBLIC_KEY` | Lo que imprime `php artisan runia:keys`. Es pública |
+| `RUNIA_WHATSAPP` | Opcional: número para pedir la clave, como `51987654321` |
+
+La prueba empieza sola la primera vez que hay Internet. Al terminar solo se detienen las **ventas nuevas**; ver y exportar siempre funciona. El SDK está en `packages/runia`.
 
 ### Cotizaciones y crédito
 
