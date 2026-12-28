@@ -11,7 +11,6 @@ import 'package:pos_pro/services/sync/cloud_connection.dart' show playRelease;
 import 'package:pos_pro/shared/widgets/adaptive_modal.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
 import 'package:pos_pro/shared/widgets/cajito.dart';
 
 String _days(RuniaLicense l) => switch (l.daysLeft) {
@@ -228,7 +227,7 @@ class PlanOptions extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('Planes', style: theme.textTheme.titleMedium),
+      Text('Elige tu plan', style: theme.textTheme.titleLarge),
       for (final plan in plans) Padding(padding: const EdgeInsets.only(top: 8), child: Semantics(
         button: onChoose != null, selected: plan.code == chosen,
         child: Material(
@@ -237,18 +236,24 @@ class PlanOptions extends StatelessWidget {
             side: BorderSide(color: plan.code == chosen ? scheme.primary : scheme.outlineVariant)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(onTap: onChoose == null ? null : () => onChoose!(plan),
-            child: Padding(padding: const EdgeInsets.all(14), child: Column(
+            child: Padding(padding: const EdgeInsets.all(16), child: Column(
               crossAxisAlignment: CrossAxisAlignment.start, children: [
-              // En pantallas angostas el precio baja a otra línea.
-              Wrap(spacing: 12, runSpacing: 2, alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Text(plan.name, style: theme.textTheme.titleMedium),
-                Text(planPrice(plan), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              Row(children: [
+                Expanded(child: Text(planTitle(plan), style: theme.textTheme.titleMedium)),
+                if (plan.code == current) const StatusPill('Tu plan', tone: StatusTone.success)
+                else if (plan.code == chosen) Icon(Icons.check_circle, size: 22, color: scheme.primary),
               ]),
               const SizedBox(height: 4),
-              Text([if (plan.code == current) 'Tu plan actual', plural(plan.devices, 'equipo'),
-                ...plan.features].join('\n'),
-                style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+              Text(planPrice(plan), style: displayType(24, color: scheme.onSurface, height: 1.2)),
+              if (plan.cycle == 'yearly' && plan.currency == 'PEN')
+                Text('Equivale a ${money((plan.price / 12).round())} al mes',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+              const SizedBox(height: 10),
+              for (final item in ['Ventas y productos sin límite', plural(plan.devices, 'equipo'), ...plan.features])
+                Padding(padding: const EdgeInsets.only(top: 5), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.check, size: 20, color: scheme.primary), const SizedBox(width: 8),
+                  Expanded(child: Text(item, style: theme.textTheme.bodyMedium)),
+                ])),
             ]))),
         ))),
     ]);

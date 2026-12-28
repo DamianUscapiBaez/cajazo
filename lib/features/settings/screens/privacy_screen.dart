@@ -9,10 +9,12 @@ import 'package:pos_pro/services/sync/cloud_copy.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const privacyUrl = String.fromEnvironment('CAJAZO_PRIVACY_URL');
+const privacyUrl = String.fromEnvironment('CAJAZO_PRIVACY_URL',
+    defaultValue: 'https://cajazo.runia-software.workers.dev/privacidad');
 const supportEmail = String.fromEnvironment('CAJAZO_SUPPORT_EMAIL',
     defaultValue: 'runia.software@gmail.com');
-const deletionUrl = String.fromEnvironment('CAJAZO_DELETION_URL');
+const deletionUrl = String.fromEnvironment('CAJAZO_DELETION_URL',
+    defaultValue: 'https://cajazo.runia-software.workers.dev/eliminar-cuenta');
 
 Future<void> openPrivacy(BuildContext context) => Navigator.of(context).push<void>(
   MaterialPageRoute(builder: (_) => const PrivacyScreen()),
@@ -88,8 +90,8 @@ class PrivacyScreen extends StatelessWidget {
         if (licensingEnabled) _paragraph(context, 'Tu licencia',
           'Para darte la prueba gratis y activar tu plan, Runia recibe el nombre de tu negocio, '
           'tu correo si usas una cuenta, el modelo del equipo y una huella que lo identifica. '
-          'No recibe tus ventas, productos ni clientes. Si eliminas tu cuenta, se conserva una '
-          'huella sin tu correo para saber que ya usaste la prueba.'),
+          'No recibe tus ventas, productos ni clientes. Si eliminas tu cuenta, se conserva el '
+          'registro de tu licencia para no repetir la prueba y atender tu plan.'),
         _paragraph(context, 'Público',
           'Cajazo está dirigido a comerciantes y negocios, no a niños.'),
         if (supportEmail.isNotEmpty) _paragraph(context, 'Contacto', supportEmail),

@@ -15,7 +15,8 @@ const _url = String.fromEnvironment('RUNIA_URL');
 const _publicKey = String.fromEnvironment('RUNIA_PUBLIC_KEY');
 
 /// Número con código de país, sin signos: 51987654321.
-const supportWhatsapp = String.fromEnvironment('RUNIA_WHATSAPP');
+const supportWhatsapp = String.fromEnvironment('RUNIA_WHATSAPP',
+    defaultValue: '51942833044');
 const licensingEnabled = _url != '' && _publicKey != '';
 
 /// La prueba empieza en el equipo, aunque no haya Internet. Runia la registra
@@ -105,7 +106,7 @@ class LicenseService extends ChangeNotifier {
 
   /// Solo registrar cosas nuevas depende de la licencia. Ver y exportar, nunca.
   bool canSell(Shop shop) {
-    if (!licensingEnabled || _runia == null) return true; // Abriendo: no se frena a nadie.
+    if (!licensingEnabled || shop.isPractice || _runia == null) return true; // Abriendo: no se frena a nadie.
     unawaited(_touch());
     return license.canOperate || isFree(shop) && salesOn(shop, date()) < freeSales;
   }

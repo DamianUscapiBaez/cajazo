@@ -36,6 +36,9 @@ abstract class WorkspaceState extends State<WorkspaceShell> {
   bool foreground = true;
   void refresh();
   void go(int n);
+
+  /// Recorrido de Cajito por todas las secciones.
+  void startTour();
   void toast(String msg, {NoticeTone? tone});
   Future<bool> save(void Function() edit);
   Future<void> run(Future<void> Function() work);

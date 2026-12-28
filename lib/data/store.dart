@@ -333,6 +333,9 @@ Data normalizeVariants(Data data) {
   return data;
 }
 
+/// Negocio inventado de las prácticas de Cajito: vive en memoria y no se guarda.
+const practiceWorkspace = 'practica';
+
 /// Estado del negocio y operaciones de dominio. Centraliza las escrituras mediante commit.
 class Shop {
   Data data = jsonDecode(jsonEncode(initialData()));
@@ -344,6 +347,7 @@ class Shop {
   Database? db;
   final String workspace;
   Shop({this.workspace = 'local'});
+  bool get isPractice => workspace == practiceWorkspace;
   RecordRef<String, Map<String, Object?>> get record =>
       stringMapStoreFactory.store('pos').record(workspace);
   final records = stringMapStoreFactory.store('pos_records');

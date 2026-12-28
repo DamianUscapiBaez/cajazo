@@ -1,12 +1,6 @@
 <!-- Se suma al manifiesto principal al compilar en release. Lector de los
      avisos de pago; solo funciona si la persona lo activa en Android. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Desde Android 11 hay que declarar que se usará la voz del celular. -->
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.TTS_SERVICE"/>
-        </intent>
-    </queries>
     <application>
         <service
             android:name="com.pospro.pos_pro.PaymentListener"

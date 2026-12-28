@@ -54,6 +54,7 @@ import 'package:pos_pro/shared/widgets/register_ui.dart';
 
 import 'app_features.dart';
 import 'menu.dart';
+import 'widgets/cajito_tour.dart';
 import 'widgets/update_sheet.dart';
 import 'widgets/side_nav.dart';
 import 'workspace_state.dart';
@@ -61,7 +62,9 @@ import 'workspace_state.dart';
 export 'menu.dart' show menu;
 
 class PosShell extends WorkspaceShell {
-  const PosShell(super.shop, super.redraw, {super.key});
+  /// Cajito recibe a quien empieza.
+  final bool welcome;
+  const PosShell(super.shop, super.redraw, {super.key, this.welcome = false});
   @override
   State<WorkspaceShell> createState() => _Home();
 }
@@ -96,13 +99,38 @@ class _Home extends WorkspaceState
     WidgetsBinding.instance.addObserver(this);
     photos = PhotoQueue(s);
     live = LiveEvents(s);
+    // En una práctica no hay avisos, copias, pagos ni licencia.
+    if (s.isPractice) return;
     unawaited(run(photos.load));
     live.start();
     _stock; // Lo que ya estaba bajo al abrir no se vuelve a avisar.
     _planCopy();
     unawaited(_payments.start());
+    _tour = (widget as PosShell).welcome && needsTour(s) ? 0 : null;
     unawaited(_checkLicense());
     if (cloud != null) _updateTimer = Timer(const Duration(seconds: 4), _lookForUpdate);
+  }
+
+  /// Parada del recorrido de Cajito. Nulo: no está en pantalla.
+  int? _tour;
+  final _app = GlobalKey();
+
+  @override
+  void startTour() => _moveTour(0);
+
+  void _moveTour(int stop) {
+    if (busy) return;
+    _tour = stop;
+    go(tourStops[stop].page);
+    refresh();
+  }
+
+  Future<void> _endTour({bool create = false}) async {
+    _tour = null;
+    go(create ? 3 : 1);
+    refresh();
+    if (s.data['tutorialSeen'] != true) await save(() => s.data['tutorialSeen'] = true);
+    if (create && mounted) await editProduct();
   }
 
   Timer? _updateTimer;
@@ -117,6 +145,11 @@ class _Home extends WorkspaceState
         (!service.license.canOperate || (left != null && left <= 3));
     if (!mounted || !soon || _warned == date()) return;
     _warned = date();
+    // Terminó la prueba o el plan: se muestran los planes sin esperar a que venda.
+    if (!service.license.canOperate && !service.isFree(s) && page == 1 && !busy && cart.isEmpty &&
+        _tour == null && ModalRoute.of(context)?.isCurrent == true) {
+      return showLicense(context, s);
+    }
     final (title, detail) = licenseText(service, s);
     showNotice(context, service.license.canOperate ? '$title. $detail' : title,
       action: SnackBarAction(label: 'Ver', onPressed: () {
@@ -203,6 +236,7 @@ class _Home extends WorkspaceState
   void didChangeAppLifecycleState(AppLifecycleState state) {
     foreground = state == AppLifecycleState.resumed;
     _priority();
+    if (s.isPractice) return;
     if (foreground) {
       unawaited(live.flush());
       unawaited(_payments.start());
@@ -279,7 +313,7 @@ class _Home extends WorkspaceState
     try {
       await s.commit(edit, event: _eventForPage(cashRouteActive ? 8 : page));
       unawaited(live.flush());
-      _stock.check();
+      if (!s.isPractice) _stock.check();
       _planCopy();
       return true;
     } catch (e) {
@@ -411,16 +445,20 @@ class _Home extends WorkspaceState
             );
 
     return PopScope(
-      canPop: page == 1 && !busy,
+      canPop: page == 1 && !busy && _tour == null,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && !busy) back();
+        if (didPop || busy) return;
+        final stop = _tour;
+        if (stop == null) return back();
+        stop == 0 ? unawaited(_endTour()) : _moveTour(stop - 1);
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: overlay,
         child: AbsorbPointer(
           absorbing: busy,
           // El menú ocupa todo el alto; la pantalla vive a su derecha.
-          child: Material(
+          child: Stack(children: [
+            Material(key: _app,
             color: colors.surface,
             child: Row(children: [
               if (wide)
@@ -533,6 +571,12 @@ class _Home extends WorkspaceState
               )),
             ]),
           ),
+            if (_tour case final stop?) Positioned.fill(child: CajitoTour(index: stop, app: _app,
+              trialDays: LicenseService.instance.license.status == RuniaStatus.trial
+                  ? LicenseService.instance.license.daysLeft : null,
+              onMove: _moveTour, onClose: _endTour,
+              onFirstProduct: () => _endTour(create: true))),
+          ]),
         ),
       ),
     );

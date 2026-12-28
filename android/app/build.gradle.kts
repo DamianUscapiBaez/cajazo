@@ -23,7 +23,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.runia.cajazo"
+        applicationId = "com.cajazo.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

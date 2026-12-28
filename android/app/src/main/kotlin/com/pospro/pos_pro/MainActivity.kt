@@ -46,7 +46,6 @@ class MainActivity : FlutterActivity() {
     private var permissionResult: MethodChannel.Result? = null
     private var permissionAction: (() -> Unit)? = null
     private var scanResult: MethodChannel.Result? = null
-    private var voice: Voice? = null
     private var receiver: BroadcastReceiver? = null
     private val found = linkedMapOf<String, Map<String, Any>>()
     private val adapter: BluetoothAdapter?
@@ -291,17 +290,6 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             } else result.notImplemented()
         }
-        MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/voice").setMethodCallHandler { call, result ->
-            when (call.method) {
-                "say" -> {
-                    val speaker = voice ?: Voice(applicationContext).also { voice = it }
-                    speaker.say(call.arguments as? String ?: "")
-                    result.success(null)
-                }
-                "stop" -> { voice?.stop(); result.success(null) }
-                else -> result.notImplemented()
-            }
-        }
         MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/device").setMethodCallHandler { call, result ->
             // Propio de esta app y de este equipo; no cambia al reinstalar.
             if (call.method == "info") result.success(mapOf(
@@ -396,8 +384,6 @@ class MainActivity : FlutterActivity() {
         closeSocket()
         sounds?.release()
         sounds = null
-        voice?.close()
-        voice = null
         worker.shutdownNow()
         watchdog.shutdownNow()
         super.onDestroy()

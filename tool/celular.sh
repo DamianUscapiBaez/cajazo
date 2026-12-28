@@ -30,7 +30,7 @@ case "$modo" in
     [ -n "$firma" ] || { echo "Falta storeFile en android/key.properties."; exit 1; }
     case "$firma" in /*) ruta_firma="$firma" ;; *) ruta_firma="android/$firma" ;; esac
     [ -f "$ruta_firma" ] || { echo "No encuentro la clave de firma: $ruta_firma. Busca tu clave original; no generes otra si ya publicaste."; exit 1; }
-    [ -f tienda/play-defines.json ] || { echo "Primero ejecuta: python3 tool/preparar_play.py --modo local"; exit 1; }
+    [ -f tienda/play-defines.json ] || { echo "Primero ejecuta: python3 tool/preparar_play.py"; exit 1; }
     python3 tool/preparar_play.py --validar
     # Evita que una bandera extra cambie el modo de nube sin actualizar las
     # páginas legales generadas para la versión.

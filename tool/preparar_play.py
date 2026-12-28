@@ -17,6 +17,15 @@ STORE = ROOT / 'tienda'
 DEFINES = STORE / 'play-defines.json'
 PUBLIC = STORE / 'publicar'
 
+# Datos públicos de Cajazo. Se pueden cambiar con --correo y --url-….
+MAIL = 'runia.software@gmail.com'
+SITE = 'https://cajazo.runia-software.workers.dev'
+
+def saved(key):
+    """Dato público de nube.json, si existe."""
+    path = ROOT / 'nube.json'
+    return str(json.loads(path.read_text(encoding='utf-8')).get(key, '')).strip() if path.is_file() else ''
+
 def https_url(value):
     parsed = urlparse(value)
     if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password:
@@ -44,12 +53,13 @@ def supabase_key(value):
 
 def page(title, sections):
     body = '\n'.join(f'<section><h2>{html.escape(heading)}</h2>{content}</section>' for heading, content in sections)
+    # Comparte el estilo de la página de Cajazo: publica la carpeta completa.
     return f'''<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{html.escape(title)}</title>
-<style>
-:root{{color-scheme:light dark}} *{{box-sizing:border-box}} body{{margin:0;font:17px/1.65 system-ui,sans-serif;background:#f4f7fa;color:#16364b}} main{{max-width:760px;margin:32px auto;padding:36px;background:#fff;border:1px solid #dbe5eb;border-radius:16px}} h1{{line-height:1.2;font-size:2rem}} h2{{font-size:1.15rem;margin-top:28px}} a{{color:#176b82;overflow-wrap:anywhere}} p{{margin:8px 0}} footer{{margin-top:32px;font-size:.9rem;color:#456171}} @media(max-width:600px){{main{{margin:0;border:0;border-radius:0;padding:24px}}}} @media(prefers-color-scheme:dark){{body{{background:#101820;color:#e4edf2}}main{{background:#16242f;border-color:#30434d}}a{{color:#9fdde5}}footer{{color:#b7cad6}}}}
-</style></head><body><main><header><p>Cajazo · Runia</p><h1>{html.escape(title)}</h1></header>{body}<footer>Información para usuarios de Cajazo.</footer></main></body></html>'''
+<title>{html.escape(title)}</title><link rel="icon" href="img/icono.png"><link rel="stylesheet" href="cajazo.css"></head>
+<body><header class="barra"><div class="ancho"><a class="marca" href="./"><img src="img/icono.png" alt="" width="40" height="40">Cajazo</a></div></header>
+<div class="toldo" aria-hidden="true"></div>
+<main class="ancho lectura"><h1>{html.escape(title)}</h1>{body}</main></body></html>'''
 
 def render_policy(config):
     contact = html.escape(config['CAJAZO_SUPPORT_EMAIL'])
@@ -77,18 +87,24 @@ def render_policy(config):
     if cloud:
         delete = html.escape(config['CAJAZO_DELETION_URL'])
         sections.extend([
-            ('Cuenta y nube', '<p>Al registrarte por correo o Google, el proveedor de autenticación procesa datos '
-             'de cuenta y acceso. Supabase aloja el servicio de cuentas y datos remotos. Las copias que subas pueden '
-             'contener la información completa del negocio. Si habilitas eventos, se transmiten metadatos de actividad '
-             'y fecha. Si publicas un catálogo, su contenido está disponible para visitantes. '
-             'Si habilitas cobros de pedidos, el proveedor de pagos y el servidor procesan datos necesarios del pedido '
-             'y confirmación de pago según el servicio configurado.</p>'),
-            ('Seguridad y eliminación', '<p>El código utiliza HTTPS para los servicios remotos; las copias privadas '
-             'y eventos de cuenta usan controles de acceso por propietario. No compartas tus credenciales. '
-             'Conservamos la información de la cuenta mientras se use el servicio y tramitamos solicitudes '
-             f'de eliminación de cuenta y sus datos mediante <a href="{delete}">esta página</a>. '
-             'Si existiera una obligación legítima de conservar datos concretos, se informará al solicitante.</p>'),
+            ('Tu cuenta', '<p>La cuenta es opcional: también puedes entrar como invitado. Con Google recibimos tu nombre, '
+             'tu correo, tu foto de perfil y el identificador de tu cuenta. Con correo, recibimos el correo y una contraseña cifrada. '
+             'Los usamos solo para crear tu cuenta, reconocerte al entrar y darte soporte. No los vendemos, no los usamos para '
+             'publicidad y no accedemos a tus correos, contactos ni archivos. Supabase aloja las cuentas.</p>'),
+            ('Copia en la nube', '<p>Si inicias sesión y enciendes la copia automática, o tocas «Guardar copia ahora», se guarda en Supabase '
+             'una copia completa de tu negocio, con sus fotos, ventas y clientes. Los demás usuarios no pueden verla. '
+             'Se envía por HTTPS. Si no la usas, esos datos se quedan en tu dispositivo.</p>'),
+            ('Avisos de Yape y Plin', '<p>Es opcional y necesita tu permiso para leer notificaciones. Cajazo solo usa los avisos de pago: '
+             'aplicación, importe, nombre de quien paga, código y hora. Si activas la opción de verlos en otro equipo, se '
+             'envían a tu cuenta en Supabase y se borran a los dos días. Puedes quitar el permiso en los ajustes de Android.</p>'),
         ])
+        sections.append(('Tu licencia', '<p>Para dar la prueba gratis y comprobar tu plan, Cajazo envía a Runia el nombre de tu negocio, '
+            'tu correo si iniciaste sesión, el modelo del equipo y un identificador cifrado del equipo y del negocio. '
+            'No envía tus ventas, productos ni clientes. El servicio se aloja en Railway.</p>'))
+        sections.append(('Eliminar tu cuenta', f'<p>En Cajazo entra a Ajustes y toca «Eliminar mi cuenta», o sigue los pasos de '
+            f'<a href="{delete}">esta página</a>. Se borran la cuenta, sus copias y los avisos de pago guardados en la nube. '
+            'Conservamos el registro de la licencia para no repetir la prueba gratis y atender tu plan; '
+            f'escríbenos a {contact_link} si también quieres que revisemos ese registro.</p>'))
     else:
         sections.append(('Modo local', '<p>Esta versión de Cajazo no habilita registro ni inicio de sesión, '
                          'copias en Supabase, eventos remotos ni publicación de catálogos en la nube. '
@@ -104,17 +120,17 @@ def render_policy(config):
 
 def render_deletion(config):
     contact = config['CAJAZO_SUPPORT_EMAIL']
-    mailto = 'mailto:' + quote(contact, safe='@') + '?subject=' + quote('Solicitud de eliminación de cuenta Cajazo')
-    return page('Eliminar cuenta y datos de Cajazo', [
-        ('Solicita la eliminación', f'<p>Escribe a <a href="{html.escape(mailto)}">{html.escape(contact)}</a> '
-         'desde el correo asociado a tu cuenta Cajazo. Indica que solicitas eliminar la cuenta y los datos vinculados. '
-         'No envíes tu contraseña, ni tokens, ni códigos de verificación. Te solicitaremos únicamente los datos '
-         'necesarios para verificar tu identidad.</p>'),
-        ('Qué se elimina', '<p>Tras verificar la identidad, Runia tramita la eliminación de la cuenta de autenticación, '
-         'copias remotas, eventos, catálogos vinculados y demás registros asociados. Si existe una obligación legítima '
-         'de conservar ciertos datos, se informará al solicitante. Se confirmará el resultado por correo.</p>'),
-        ('Datos en tu dispositivo', '<p>Exporta una copia antes si necesitas conservar información. Elimina los datos '
-         'locales y las copias que guardaste externamente desde sus respectivos controles.</p>'),
+    mailto = 'mailto:' + quote(contact, safe='@') + '?subject=' + quote('Eliminar cuenta de Cajazo')
+    return page('Eliminar tu cuenta de Cajazo', [
+        ('Desde la aplicación', '<p>Abre Cajazo, entra a Ajustes y toca «Eliminar mi cuenta». Necesitas Internet.</p>'),
+        ('Si ya no tienes la aplicación', f'<p>Escribe a <a href="{html.escape(mailto)}">{html.escape(contact)}</a> '
+         'desde el correo de tu cuenta, con el asunto «Eliminar cuenta de Cajazo». '
+         'No envíes tu contraseña ni códigos de verificación.</p>'),
+        ('Qué se elimina', '<p>Tu cuenta, tus copias en la nube con sus fotos y los avisos de pago guardados en ella.</p>'),
+        ('Qué se conserva', '<p>El registro de tu licencia: nombre del negocio, correo, equipo y plan. Sirve para no repetir la prueba '
+         'gratis y atender tu plan. Puedes pedir por correo que revisemos ese registro.</p>'),
+        ('Datos en tu dispositivo', '<p>Exporta una copia antes si la necesitas. Lo que quede en el equipo se borra '
+         'desinstalando Cajazo o desde los ajustes de Android.</p>'),
         ('Privacidad', f'<p><a href="{html.escape(config["CAJAZO_PRIVACY_URL"])}">Política de privacidad</a>.</p>')
     ])
 
@@ -130,6 +146,8 @@ def validate(config):
         https_url(config.get('CAJAZO_DELETION_URL', ''))
         https_url(config.get('SUPABASE_URL', ''))
         supabase_key(config.get('SUPABASE_ANON_KEY', ''))
+        if not config.get('GOOGLE_WEB_CLIENT_ID'):
+            raise ValueError('Falta GOOGLE_WEB_CLIENT_ID en nube.json: sin él no se puede entrar con Google.')
     elif config.get('SUPABASE_URL') or config.get('SUPABASE_ANON_KEY'):
         raise ValueError('No incluyas claves de Supabase en el modo local.')
     if not (PUBLIC / 'privacidad.html').is_file() or (mode == 'true' and not (PUBLIC / 'eliminar-cuenta.html').is_file()):
@@ -137,7 +155,7 @@ def validate(config):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--modo', choices=['local', 'nube'], default='local')
+    parser.add_argument('--modo', choices=['local', 'nube'], default='nube')
     parser.add_argument('--correo')
     parser.add_argument('--url-privacidad')
     parser.add_argument('--url-eliminacion')
@@ -150,14 +168,15 @@ def main():
     config = {
         'CAJAZO_PLAY_RELEASE': 'true',
         'CAJAZO_PLAY_CLOUD': 'true' if args.modo == 'nube' else 'false',
-        'CAJAZO_SUPPORT_EMAIL': email((args.correo or input('Correo público de soporte: ')).strip()),
-        'CAJAZO_PRIVACY_URL': https_url((args.url_privacidad or input('URL HTTPS pública de la política: ')).strip()),
+        'CAJAZO_SUPPORT_EMAIL': email((args.correo or MAIL).strip()),
+        'CAJAZO_PRIVACY_URL': https_url((args.url_privacidad or f'{SITE}/privacidad').strip()),
     }
     if args.modo == 'nube':
         config.update({
-            'CAJAZO_DELETION_URL': https_url((args.url_eliminacion or input('URL HTTPS pública para eliminar cuenta: ')).strip()),
-            'SUPABASE_URL': https_url(os.environ.get('SUPABASE_URL', '').strip() or input('URL HTTPS de Supabase: ').strip()),
-            'SUPABASE_ANON_KEY': supabase_key(os.environ.get('SUPABASE_ANON_KEY', '').strip() or input('Clave pública anon/publishable: ').strip()),
+            'CAJAZO_DELETION_URL': https_url((args.url_eliminacion or f'{SITE}/eliminar-cuenta').strip()),
+            'SUPABASE_URL': https_url(os.environ.get('SUPABASE_URL', '').strip() or saved('SUPABASE_URL') or input('URL HTTPS de Supabase: ').strip()),
+            'GOOGLE_WEB_CLIENT_ID': saved('GOOGLE_WEB_CLIENT_ID'),
+            'SUPABASE_ANON_KEY': supabase_key(os.environ.get('SUPABASE_ANON_KEY', '').strip() or saved('SUPABASE_ANON_KEY') or input('Clave pública anon/publishable: ').strip()),
         })
         if config['CAJAZO_PRIVACY_URL'] == config['CAJAZO_DELETION_URL']:
             raise ValueError('Usa URLs distintas para privacidad y eliminación de cuenta.')

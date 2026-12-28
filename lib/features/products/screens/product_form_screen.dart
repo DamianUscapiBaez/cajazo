@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:pos_pro/features/learn/screens/lessons_screen.dart';
 import 'package:pos_pro/shared/number_input.dart';
 import 'package:pos_pro/app/app_layout.dart';
 import 'package:pos_pro/app/theme.dart';
@@ -115,6 +116,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const Align(alignment: Alignment.centerLeft, child: LessonHelp('variantes')),
         ProductVariantFields(
           shop: shop,
           product: draft,
@@ -421,7 +423,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 12),
-        const FieldLabel('Control de existencias'),
+        const Row(children: [
+          Expanded(child: FieldLabel('Control de existencias')),
+          LessonHelp('lotes'),
+        ]),
         SwitchListTile(contentPadding: EdgeInsets.zero,
           title: const Text('Controlar por lotes'),
           value: mode != 'simple',

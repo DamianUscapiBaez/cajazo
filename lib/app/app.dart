@@ -11,8 +11,7 @@ import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/account/screens/business_setup_screen.dart';
 import 'package:pos_pro/features/account/screens/welcome.dart';
 import 'package:pos_pro/features/catalog/screens/public_catalog_screen.dart';
-import 'package:pos_pro/features/subscriptions/screens/license_gate.dart';
-import 'package:pos_pro/services/license/license_service.dart';
+import 'package:pos_pro/features/learn/practice.dart';
 import 'package:pos_pro/services/payments/payment_notices.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart';
 
@@ -114,18 +113,23 @@ class PosProApp extends StatefulWidget {
   State<PosProApp> createState() => _App();
 }
 
-class _App extends State<PosProApp> {
+class _App extends State<PosProApp> with WidgetsBindingObserver {
   late Shop s = widget.store ?? Shop();
   StreamSubscription<AuthState>? auth;
   bool changing = false;
   @override
   void initState() {
     super.initState();
+    // Se registra antes que MaterialApp: el botón Atrás pasa primero por aquí.
+    WidgetsBinding.instance.addObserver(this);
     if (cloudUser == null) unawaited(PaymentNotices.stopSharing());
     if (cloud != null) {
       auth = cloud!.auth.onAuthStateChange.listen((event) => changeAccount());
     }
   }
+
+  @override
+  Future<bool> didPopRoute() async => PracticeHost.back();
 
   Future<void> changeAccount() async {
     final id = cloudUser?.id ?? 'local';
@@ -155,6 +159,7 @@ class _App extends State<PosProApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     auth?.cancel();
     super.dispose();
   }
@@ -168,7 +173,9 @@ class _App extends State<PosProApp> {
     theme: style(false, brand: s.data['brandColor']),
     darkTheme: style(true, brand: s.data['brandColor']),
     themeMode: posThemeMode(s.data['theme']),
-    builder: responsiveText,
+    builder: (context, child) => PracticeHost(
+      app: (shop, redraw, key) => PosShell(shop, redraw, key: key),
+      child: responsiveText(context, child)),
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
     supportedLocales: const [Locale('es')],
     home: changing
@@ -192,10 +199,7 @@ class _App extends State<PosProApp> {
         ? BusinessSetupScreen(shop: s, onDone: () => setState(() {}))
         : KeyedSubtree(
             key: ValueKey(s.workspace),
-            child: widget.showWelcome
-                ? LicenseGate(shop: s, service: LicenseService.instance,
-                    builder: () => PosShell(s, () => setState(() {})))
-                : PosShell(s, () => setState(() {})),
+            child: PosShell(s, () => setState(() {}), welcome: widget.showWelcome),
           ),
   );
 }

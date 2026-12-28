@@ -1,6 +1,10 @@
 {
   "CAJAZO_PLAY_RELEASE": "true",
-  "CAJAZO_PLAY_CLOUD": "false",
+  "CAJAZO_PLAY_CLOUD": "true",
   "CAJAZO_SUPPORT_EMAIL": "runia.software@gmail.com",
-  "CAJAZO_PRIVACY_URL": "https://sites.google.com/view/runia-legal/runia-legal"
+  "CAJAZO_PRIVACY_URL": "https://cajazo.runia-software.workers.dev/privacidad",
+  "CAJAZO_DELETION_URL": "https://cajazo.runia-software.workers.dev/eliminar-cuenta",
+  "SUPABASE_URL": "https://usbrfjmeiwymjykuhodk.supabase.co",
+  "GOOGLE_WEB_CLIENT_ID": "620338777624-l9omlsatu4f5b0e3d804c1r0udk5tesr.apps.googleusercontent.com",
+  "SUPABASE_ANON_KEY": "sb_publishable_k3VP_wuHuhPKTSsEDhl_kw_S4PAiDZR"
 }

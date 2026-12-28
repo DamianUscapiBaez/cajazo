@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_pro/data/store.dart';
-import 'package:pos_pro/features/subscriptions/screens/license_gate.dart';
 import 'package:pos_pro/features/subscriptions/screens/license_sheet.dart';
 import 'package:pos_pro/services/license/license_service.dart';
 import 'package:runia/runia.dart';
@@ -50,7 +49,7 @@ void main() {
           cycle: 'yearly', devices: 2, features: ['Copia en la nube']),
       ])))));
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('Tu plan actual'), findsOneWidget);
+    expect(find.text('Tu plan'), findsOneWidget);
     await tester.tap(find.text('S/ 200.00 al año'));
     expect(chosen?.code, 'anual');
   });
@@ -80,49 +79,4 @@ void main() {
     expect(service.isFree(shop), isTrue);
     expect(service.isFree(Shop(workspace: 'cuenta')), isFalse);
   });
-
-  testWidgets('Cajito enseña a vender y no guarda nada', (tester) async {
-    tester.view..physicalSize = const Size(320, 640)..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final shop = Shop();
-    await tester.pumpWidget(MaterialApp(home: LicenseGate(shop: shop, service: _FakeService(),
-      builder: () => const Text('DENTRO'))));
-    await tester.pump();
-    Future<void> tap(String text) async {
-      await tester.ensureVisible(find.text(text));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.text(text));
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-    }
-    expect(find.text('Hola, soy Cajito'), findsOneWidget);
-    expect(find.text('15'), findsOneWidget);
-    expect(tester.getBottomLeft(find.text('Ahora no')).dy, greaterThan(560));
-    await tap('Enséñame');
-    await tap('Guardar');
-    await tap('Gaseosa personal');
-    await tap('Cobrar S/ 2.50');
-    expect(find.text('S/ 0.70'), findsOneWidget);
-    await tap('Empezar a vender');
-    await tester.pump();
-    expect(find.text('DENTRO'), findsOneWidget);
-    expect(shop.rows('sales'), isEmpty);
-    expect(shop.rows('products'), isEmpty);
-    expect(needsTutorial(shop), isFalse);
-  });
-
-  test('Cajito no interrumpe a quien ya trabaja', () {
-    expect(needsTutorial(Shop()), isTrue);
-    expect(needsTutorial(Shop()..rows('sales').add({'id': 1})), isFalse);
-  });
-}
-
-class _FakeService extends LicenseService {
-  @override
-  RuniaLicense get license {
-    final now = DateTime.now();
-    return LicenseService.localTrial(now.millisecondsSinceEpoch, now);
-  }
-  @override
-  Future<void> open(Shop shop) async {}
 }

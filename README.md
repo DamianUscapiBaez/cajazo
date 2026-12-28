@@ -2,7 +2,7 @@
 
 Punto de venta para bodegas y pequeños negocios, hecho en Flutter. Un producto de **NURIA**.
 
-Versión **1.40.0+76** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
+Versión **1.43.2+82** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
 
 **Contenido**
 
@@ -92,7 +92,7 @@ Sin la clave, el APK sale sin firmar. Guarda una copia del `.jks`: sin él no po
 
 ### Google Play
 
-Sigue [PUBLICAR_GOOGLE_PLAY.md](PUBLICAR_GOOGLE_PLAY.md). Con la clave lista y las páginas legales configuradas mediante `python3 tool/preparar_play.py --modo local`, `bash tool/celular.sh tienda` genera el `.aab`. En `tienda/` están el ícono, el gráfico y los textos de la ficha. El asistente genera la política en `tienda/publicar/`. Cuando la nube esté lista, usa `--modo nube`. Cada actualización necesita un número mayor después del `+` en `pubspec.yaml`.
+Sigue [PUBLICAR_GOOGLE_PLAY.md](PUBLICAR_GOOGLE_PLAY.md). Con la clave lista y las páginas legales configuradas mediante `python3 tool/preparar_play.py`, `bash tool/celular.sh tienda` genera el `.aab`. En `tienda/` están el ícono, el gráfico y los textos de la ficha. El asistente genera la política en `tienda/publicar/`. Cuando la nube esté lista, usa `--modo nube`. Cada actualización necesita un número mayor después del `+` en `pubspec.yaml`.
 
 ### Web
 
@@ -140,13 +140,17 @@ Se activan al compilar con estos datos en `nube.json`. Sin ellos, Cajazo no limi
 | --- | --- |
 | `RUNIA_URL` | Dirección de Runia Control, sin `/api` |
 | `RUNIA_PUBLIC_KEY` | Lo que imprime `php artisan runia:keys`. Es pública |
-| `RUNIA_WHATSAPP` | Opcional: número para pedir la clave, como `51987654321` |
+| `RUNIA_WHATSAPP` | Opcional: cambia el WhatsApp donde se piden las claves |
 
 Con Runia ya publicada, esto comprueba que responda y escribe los dos primeros:
 
 ```bash
 bash tool/runia.sh https://TU-DOMINIO CLAVE_PUBLICA
 ```
+
+La página para clientes está en `tienda/publicar/` y lee los planes de Runia: crear o cambiar un plan en el panel la actualiza sola. Se publica subiendo **toda** la carpeta a Cloudflare. El WhatsApp y el enlace de descarga se ponen al final de `index.html`, en `AJUSTES`.
+
+Las prácticas de «Aprende con Cajito» usan la aplicación real con datos inventados. Sus pasos están en `lib/features/learn/guides.dart` y se comprueban con `flutter test test/practice_test.dart`.
 
 La prueba de 15 días empieza en el equipo al crear el negocio, con cuenta o como invitado y aunque no haya Internet. Al conectarse se registra en Runia, que descuenta los días ya usados y reconoce a quien ya tuvo su prueba. Al terminar, el invitado sigue en modo gratis (3 ventas al día y 10 productos, en `license_service.dart`); con cuenta se necesita un plan para vender. Al terminar solo se detienen las **ventas nuevas**; ver y exportar siempre funciona. El SDK está en `packages/runia`.
 
