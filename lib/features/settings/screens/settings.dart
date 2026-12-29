@@ -264,7 +264,7 @@ mixin SettingsModule on WorkspaceState {
       (5, stack([
     // Arriba, para que lo encuentre quien recién empieza.
     _settingsGroup([
-      _setting(Icons.school_outlined, 'Aprende con Cajito',
+      _setting(Icons.school_outlined, 'Aprende con Cajita',
         'Lotes, variantes, caja, fiado y más', () async {
           final choice = await openLessons(context);
           if (choice == null || !mounted) return;

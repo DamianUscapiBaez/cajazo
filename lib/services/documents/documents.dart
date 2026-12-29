@@ -612,7 +612,7 @@ Future<void> ticket(Data sale, Data printer) async {
 Future<void> printSystemTest(Data printer, {Data? company}) async {
   AppFeatures.requirePdf();
   final sale = <String,dynamic>{
-    'company': company ?? {'name':'Cajazo', 'ticketFooter':'Prueba de impresión'},
+    'company': company ?? {'name':appName, 'ticketFooter':'Prueba de impresión'},
     'id':'PRUEBA', 'at':stamp(), 'customer':'Público general',
     'box':'Prueba', 'seller':'Sistema', 'lines': [
       {'name':'Producto de prueba', 'qty':1, 'unit':'Unidad', 'amount':100, 'unitPrice':100}
@@ -895,13 +895,13 @@ Future<Uint8List> cashReportPdf(Data v) async {
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.all(32),
     footer: (ctx) => pw.Align(alignment: pw.Alignment.centerRight,
-      child: pw.Text('Cajazo · ${ctx.pageNumber}/${ctx.pagesCount}', style: const pw.TextStyle(fontSize: 8))),
+      child: pw.Text('$appName · ${ctx.pageNumber}/${ctx.pagesCount}', style: const pw.TextStyle(fontSize: 8))),
     build: (_) => [
       pw.Container(width: double.infinity, padding: const pw.EdgeInsets.all(12), decoration: pw.BoxDecoration(
         color: accent, borderRadius: pw.BorderRadius.circular(10)),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
           if (logo != null) pw.Image(logo, width: 48, height: 48, fit: pw.BoxFit.contain),
-          pw.Text((v['companyName'] ?? 'Cajazo').toString(), style: pw.TextStyle(
+          pw.Text((v['companyName'] ?? appName).toString(), style: pw.TextStyle(
             fontSize: 20, fontWeight: pw.FontWeight.bold, color: PdfColors.white)),
           pw.SizedBox(height: 4),
           pw.Text(v['end'] == null ? 'Cuadre de turno activo (borrador)' : 'Reporte de cierre de caja',

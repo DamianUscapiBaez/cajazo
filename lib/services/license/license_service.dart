@@ -75,6 +75,21 @@ class LicenseService extends ChangeNotifier {
     }
   }
 
+  /// Versiones publicadas en Runia, una vez al día. Nulo: ya se preguntó hoy,
+  /// no hay Internet o esta compilación no usa Runia.
+  Future<List<RuniaRelease>?> releasesOnceADay() async {
+    final runia = _runia, store = _store;
+    if (runia == null || store == null || await store.get('releases') == date()) return null;
+    try {
+      final list = await runia.releases();
+      await store.put('releases', date());
+      return list;
+    } on RuniaException catch (e) {
+      debugPrint('Versiones: $e');
+      return null;
+    }
+  }
+
   Future<Runia>? _opening;
   _DeviceStore? _store;
   int _from = 0, _seen = 0; // Inicio de la prueba y última hora vista, en ms.

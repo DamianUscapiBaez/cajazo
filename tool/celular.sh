@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compila y abre Cajazo en el celular sin dejar sin memoria a la PC (Linux).
+# Compila y abre la aplicación en el celular sin dejar sin memoria a la PC (Linux).
 #
 #   bash tool/celular.sh            modo debug, con hot reload
 #   bash tool/celular.sh limpiar    borra lo compilado y luego abre en debug

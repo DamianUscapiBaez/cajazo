@@ -1,5 +1,6 @@
 // GUÍA DE MANTENIMIENTO: Interfaz del módulo account. Busca build() o el método que devuelve Widget para cambiar la presentación; revisa los callbacks antes de modificar acciones.
 // Cajazo | Acceso, registro, modo invitado y guía visual inicial.
+import 'package:pos_pro/app/app_features.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -203,7 +204,7 @@ class _WelcomeState extends State<WelcomeScreen> {
             child: Padding(padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Spacer(),
-                Text('Cajazo', textAlign: TextAlign.center,
+                Text(appName, textAlign: TextAlign.center,
                   style: displayType(62, color: cs.onSurface, height: 1.05)),
                 const SizedBox(height: 10),
                 Text('Vende, cobra y controla tu stock.', textAlign: TextAlign.center,

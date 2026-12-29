@@ -1,4 +1,5 @@
 // Cajazo | Información de privacidad disponible incluso sin Internet.
+import 'package:pos_pro/app/app_features.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pos_pro/shared/widgets/app_dialog.dart';
@@ -57,7 +58,7 @@ class PrivacyScreen extends StatelessWidget {
     appBar: AppBar(title: const Text('Política de privacidad')),
     body: SafeArea(
       child: ListView(padding: const EdgeInsets.all(20), children: [
-        Text('Cajazo · Runia', style: Theme.of(context).textTheme.headlineSmall),
+        Text('$appName · Runia', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 18),
         _paragraph(context, 'Datos de tu negocio',
           'Los productos, ventas, clientes, proveedores, caja, usuarios y fotografías '
@@ -66,10 +67,10 @@ class PrivacyScreen extends StatelessWidget {
         _paragraph(context, 'Permisos y servicios',
           'La cámara permite leer códigos y fotografiar productos. Bluetooth permite '
           'imprimir recibos; Android 11 y anteriores pueden solicitar ubicación para '
-          'buscar impresoras. Cajazo no usa la ubicación para seguir tus movimientos. '
+          'buscar impresoras. $appName no usa la ubicación para seguir tus movimientos. '
           'El lector de códigos usa ML Kit, cuyo SDK puede comunicar a Google '
           'información técnica y de diagnóstico. '
-          'Si activas los avisos de pago, Cajazo lee solo las notificaciones de Yape, '
+          'Si activas los avisos de pago, $appName lee solo las notificaciones de Yape, '
           'Interbank, BBVA y Scotiabank para mostrar monto, nombre y código del pago '
           'recibido. Si eliges verlos en otros equipos, esos datos pasan por tu cuenta '
           'y se borran a los dos días.'),
@@ -93,7 +94,7 @@ class PrivacyScreen extends StatelessWidget {
           'No recibe tus ventas, productos ni clientes. Si eliminas tu cuenta, se conserva el '
           'registro de tu licencia para no repetir la prueba y atender tu plan.'),
         _paragraph(context, 'Público',
-          'Cajazo está dirigido a comerciantes y negocios, no a niños.'),
+          '$appName está dirigido a comerciantes y negocios, no a niños.'),
         if (supportEmail.isNotEmpty) _paragraph(context, 'Contacto', supportEmail),
         if (privacyUrl.isNotEmpty)
           OutlinedButton.icon(

@@ -1,4 +1,5 @@
-// Cajito, el personaje de Cajazo: una caja con el toldo de la tienda.
+// Cajita, el personaje de la aplicación: una caja con el toldo de la tienda.
+// Las clases conservan su primer nombre (Cajito).
 import 'package:flutter/material.dart';
 
 enum CajitoMood { hello, pointing, happy }
@@ -9,7 +10,7 @@ class Cajito extends StatelessWidget {
   const Cajito({super.key, this.width = 120, this.mood = CajitoMood.hello});
 
   @override
-  Widget build(BuildContext context) => Semantics(label: 'Cajito', image: true,
+  Widget build(BuildContext context) => Semantics(label: 'Cajita', image: true,
     child: CustomPaint(size: Size(width, width * 130 / 120), painter: _CajitoPainter(mood)));
 }
 
@@ -17,7 +18,8 @@ class _CajitoPainter extends CustomPainter {
   final CajitoMood mood;
   const _CajitoPainter(this.mood);
   // Sus colores no cambian de noche: es un dibujo, no parte del tema.
-  static const _ink = Color(0xff06263f), _sky = Color(0xff3db9ff);
+  static const _ink = Color(0xff06263f), _coral = Color(0xffff8f86),
+      _cheek = Color(0xffffc2c6);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -43,18 +45,39 @@ class _CajitoPainter extends CustomPainter {
     final body = RRect.fromLTRBR(24, 36, 96, 109, const Radius.circular(11));
     canvas.drawRRect(body, fill(Colors.white));
     canvas.drawRRect(body, limb);
-    canvas.drawRRect(RRect.fromLTRBAndCorners(40, 88, 80, 106.5,
-      bottomLeft: const Radius.circular(8), bottomRight: const Radius.circular(8)), fill(_sky));
-    canvas.drawLine(const Offset(53, 96), const Offset(67, 96), pen(4));
-
-    const cloth = [_sky, Colors.white, _ink, Colors.white, _sky, Colors.white];
+    const cloth = [_ink, Colors.white, _ink, Colors.white, _ink];
     for (var i = 0; i < cloth.length; i++) {
-      final strip = RRect.fromLTRBAndCorners(18 + i * 14, 20, 32 + i * 14, 49,
-        bottomLeft: const Radius.circular(7), bottomRight: const Radius.circular(7));
+      final strip = RRect.fromLTRBAndCorners(17.5 + i * 17, 20, 34.5 + i * 17, 50,
+        bottomLeft: const Radius.circular(8.5), bottomRight: const Radius.circular(8.5));
       canvas.drawRRect(strip, fill(cloth[i]));
       canvas.drawRRect(strip, pen(3));
     }
     canvas.drawLine(const Offset(17, 20), const Offset(103, 20), limb);
+
+    // El lazo, sobre el toldo.
+    canvas.save();
+    canvas.translate(91, 17);
+    canvas.rotate(.17);
+    canvas.scale(1.2);
+    for (final side in [-1.0, 1.0]) {
+      final loop = Path()..moveTo(0, 0)
+        ..cubicTo(side * 8, -11, side * 18, -9, side * 16, 0)
+        ..cubicTo(side * 14, 9, side * 6, 10, 0, 0)..close();
+      canvas.drawPath(loop, fill(_coral));
+      canvas.drawPath(loop, pen(3.2));
+    }
+    canvas.drawCircle(Offset.zero, 4.2, fill(_coral));
+    canvas.drawCircle(Offset.zero, 4.2, pen(3.2));
+    canvas.restore();
+
+    canvas.translate(0, 7);
+    // Las pestañas, hacia afuera de cada ojo.
+    final eye = mood == CajitoMood.happy ? 62.0 : 58.0;
+    for (final (x, side) in [(47.0, -1.0), (73.0, 1.0)]) {
+      canvas.drawPath(arc(x + side * 3, eye + 1, x + side * 8, eye + 1, x + side * 10, eye - 4), pen(2.4));
+      canvas.drawPath(arc(x + side * 4, eye + 4, x + side * 8, eye + 4.6, x + side * 11, eye + 2), pen(2.4));
+      canvas.drawOval(Rect.fromCenter(center: Offset(x + side * 10, 72), width: 10, height: 6.4), fill(_cheek));
+    }
 
     if (mood == CajitoMood.happy) {
       canvas.drawPath(arc(42, 64, 47, 57, 52, 64), pen(4));

@@ -54,5 +54,5 @@ if ('serviceWorker' in navigator && _flutter.buildConfig.builds.some(
     reg.addEventListener('updatefound', () => watch(reg.installing));
     // Una caja puede quedar abierta todo el día: busca novedades cada hora.
     setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
-  }).catch(() => console.warn('Cajazo: no se pudo preparar el modo sin conexión.'));
+  }).catch(() => console.warn('No se pudo preparar el modo sin conexión.'));
 }

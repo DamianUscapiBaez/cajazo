@@ -333,7 +333,7 @@ Data normalizeVariants(Data data) {
   return data;
 }
 
-/// Negocio inventado de las prácticas de Cajito: vive en memoria y no se guarda.
+/// Negocio inventado de las prácticas de Cajita: vive en memoria y no se guarda.
 const practiceWorkspace = 'practica';
 
 /// Estado del negocio y operaciones de dominio. Centraliza las escrituras mediante commit.

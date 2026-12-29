@@ -75,7 +75,7 @@ mixin PublicCatalogModule on WorkspaceState {
     final company = s.data['company'] as Data;
     final d = await form(
       'Publicar catálogo',
-      [const F('base', 'URL de tu Cajazo web (HTTPS)')],
+      [const F('base', 'URL de tu $appName web (HTTPS)')],
       initial: {
         'base':
             company['catalogBase'] ??

@@ -82,6 +82,6 @@ Future<void> cloudSignOut() async {
   if (_googleReady) {
     try {
       await GoogleSignIn.instance.signOut();
-    } catch (_) { /* La sesión de Cajazo ya se cerró. */ }
+    } catch (_) { /* La sesión de la aplicación ya se cerró. */ }
   }
 }

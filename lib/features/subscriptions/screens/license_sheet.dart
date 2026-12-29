@@ -1,3 +1,4 @@
+import 'package:pos_pro/app/app_features.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -118,8 +119,8 @@ class _LicenseSheetState extends State<_LicenseSheet> {
   }
 
   Future<void> contact() async {
-    final text = Uri.encodeComponent('Hola, quiero ${chosen == null ? 'activar Cajazo'
-        : 'el ${planTitle(chosen!)} de Cajazo (${planPrice(chosen!)})'} para '
+    final text = Uri.encodeComponent('Hola, quiero ${chosen == null ? 'activar $appName'
+        : 'el ${planTitle(chosen!)} de $appName (${planPrice(chosen!)})'} para '
         '${widget.shop.data['company']?['name'] ?? 'mi negocio'}.');
     final opened = await launchUrl(Uri.parse('https://wa.me/$supportWhatsapp?text=$text'),
       mode: LaunchMode.externalApplication);

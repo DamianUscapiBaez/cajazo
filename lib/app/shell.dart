@@ -62,7 +62,7 @@ import 'workspace_state.dart';
 export 'menu.dart' show menu;
 
 class PosShell extends WorkspaceShell {
-  /// Cajito recibe a quien empieza.
+  /// Cajita recibe a quien empieza.
   final bool welcome;
   const PosShell(super.shop, super.redraw, {super.key, this.welcome = false});
   @override
@@ -108,10 +108,10 @@ class _Home extends WorkspaceState
     unawaited(_payments.start());
     _tour = (widget as PosShell).welcome && needsTour(s) ? 0 : null;
     unawaited(_checkLicense());
-    if (cloud != null) _updateTimer = Timer(const Duration(seconds: 4), _lookForUpdate);
+    if (licensingEnabled) _updateTimer = Timer(const Duration(seconds: 4), _lookForUpdate);
   }
 
-  /// Parada del recorrido de Cajito. Nulo: no está en pantalla.
+  /// Parada del recorrido de Cajita. Nulo: no está en pantalla.
   int? _tour;
   final _app = GlobalKey();
 
@@ -171,9 +171,10 @@ class _Home extends WorkspaceState
   Future<void> _lookForUpdate() async {
     final day = date();
     if (s.data['updateAsked'] == '$appBuild $day') return;
+    bool free() => mounted && !busy && page == 1 && cart.isEmpty && ModalRoute.of(context)?.isCurrent == true;
+    if (!free()) return; // Antes de preguntar: Runia solo se consulta una vez al día.
     final update = await findUpdate();
-    if (update == null || !mounted || busy || page != 1 || cart.isNotEmpty ||
-        ModalRoute.of(context)?.isCurrent != true) return;
+    if (update == null || !free() || !mounted) return;
     // Solo recuerda que ya preguntó; no hace falta esperar a que se guarde.
     s.data['updateAsked'] = '$appBuild $day';
     await showUpdateSheet(context, update);

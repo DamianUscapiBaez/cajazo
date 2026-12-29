@@ -1,12 +1,12 @@
-# Cajazo · POS PRO
+# Cajita · POS PRO
 
 Punto de venta para bodegas y pequeños negocios, hecho en Flutter. Un producto de **NURIA**.
 
-Versión **1.43.5+85** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
+Versión **1.46.0+91** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
 
 **Contenido**
 
-- [Cajazo · POS PRO](#cajazo--pos-pro)
+- [Cajita · POS PRO](#cajita--pos-pro)
   - [1. Empezar](#1-empezar)
   - [2. Actualizar sin perder datos](#2-actualizar-sin-perder-datos)
   - [3. Publicar](#3-publicar)
@@ -134,7 +134,7 @@ Al cobrar se muestra tu QR y puedes anotar el código de seguridad o el número 
 
 ### Licencias con Runia
 
-Se activan al compilar con estos datos en `nube.json`. Sin ellos, Cajazo no limita nada.
+Se activan al compilar con estos datos en `nube.json`. Sin ellos, Cajita no limita nada.
 
 | Dato | Qué es |
 | --- | --- |
@@ -150,7 +150,9 @@ bash tool/runia.sh https://TU-DOMINIO CLAVE_PUBLICA
 
 La página para clientes está en `tienda/publicar/` y lee los planes de Runia: crear o cambiar un plan en el panel la actualiza sola. Se publica subiendo **toda** la carpeta a Cloudflare. El WhatsApp y el enlace de descarga se ponen al final de `index.html`, en `AJUSTES`.
 
-Las prácticas de «Aprende con Cajito» usan la aplicación real con datos inventados. Sus pasos están en `lib/features/learn/guides.dart` y se comprueban con `flutter test test/practice_test.dart`.
+El nombre de la aplicación se cambia en un solo paso: `python3 tool/nombre.py "Nombre"`. El paquete, los datos y las licencias no cambian.
+
+Las prácticas de «Aprende con Cajita» usan la aplicación real con datos inventados. Sus pasos están en `lib/features/learn/guides.dart` y se comprueban con `flutter test test/practice_test.dart`.
 
 La prueba de 15 días empieza en el equipo al crear el negocio, con cuenta o como invitado y aunque no haya Internet. Al conectarse se registra en Runia, que descuenta los días ya usados y reconoce a quien ya tuvo su prueba. Al terminar, o si desactivas la licencia, todos siguen en modo gratis (3 ventas al día y 10 productos, en `license_service.dart`); ver y exportar siempre funciona. La app consulta a Runia una vez al día, la primera vez que se abre con Internet; «Volver a comprobar» lo hace al momento. El SDK está en `packages/runia`.
 
@@ -388,3 +390,12 @@ flutter run -d web-server
 # Celular Samsung
 flutter run -d R5CN20KZNHK
 ```
+
+## Publicar una versión para descargar
+
+1. Sube el número en `pubspec.yaml` y en `lib/app/app_features.dart`.
+2. Android: `flutter build apk --release --target-platform android-arm,android-arm64 --dart-define-from-file=nube.json`. Queda en `build/app/outputs/flutter-apk/app-release.apk`.
+3. Windows: en GitHub, Actions > Windows > Run workflow. Necesita el secreto `NUBE_JSON` con el contenido de `nube.json`. Descarga `Cajita-windows.zip`.
+4. En el panel de Runia crea la versión con sus novedades y sube el archivo. Para Windows escribe el número con `-windows` al final.
+
+La página muestra la descarga y la app avisa una vez al día. Usa siempre la misma clave de firma: con otra, Android no deja actualizar.

@@ -276,7 +276,7 @@ class MainActivity : FlutterActivity() {
         notices = MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/notify")
         notices?.setMethodCallHandler { call, result ->
             if (call.method == "show") {
-                showNotice(Notice(call.argument<String>("title") ?: "Cajazo",
+                showNotice(Notice(call.argument<String>("title") ?: "Cajita",
                     call.argument<String>("body") ?: "", call.argument<String>("sku") ?: "",
                     call.argument<ByteArray>("photo")))
                 result.success(null)

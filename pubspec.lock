@@ -739,7 +739,7 @@ packages:
       path: "packages/runia"
       relative: true
     source: path
-    version: "1.2.1"
+    version: "1.3.0"
   sembast:
     dependency: "direct main"
     description:

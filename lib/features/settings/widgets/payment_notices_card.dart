@@ -1,3 +1,4 @@
+import 'package:pos_pro/app/app_features.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -46,9 +47,9 @@ class _PaymentNoticesCardState extends State<PaymentNoticesCard> with WidgetsBin
     if (on) {
       final ok = await confirmDialog(context,
         title: '¿Leer los avisos de Yape y Plin?',
-        message: 'Cajazo leerá solo los avisos de Yape, Interbank, BBVA y Scotiabank para '
-            'mostrarte quién pagó y cuánto. Los demás avisos se ignoran. Cajazo no es de Yape '
-            'ni de los bancos. En la pantalla que sigue, busca Cajazo y actívalo.',
+        message: '$appName leerá solo los avisos de Yape, Interbank, BBVA y Scotiabank para '
+            'mostrarte quién pagó y cuánto. Los demás avisos se ignoran. $appName no es de Yape '
+            'ni de los bancos. En la pantalla que sigue, busca $appName y actívalo.',
         action: 'Continuar', cancel: 'Ahora no', icon: Icons.notifications_active_outlined);
       if (!ok) return;
     }
@@ -60,7 +61,7 @@ class _PaymentNoticesCardState extends State<PaymentNoticesCard> with WidgetsBin
       final ok = await confirmDialog(context,
         title: '¿Avisar en tus otros equipos?',
         message: 'El monto, el nombre de quien paga y el código se enviarán a tu cuenta de '
-            'Cajazo para verlos en la web y en tus otros celulares. Se borran a los dos días.',
+            '$appName para verlos en la web y en tus otros celulares. Se borran a los dos días.',
         action: 'Activar', icon: Icons.devices_outlined);
       if (!ok || !mounted) return;
     }
@@ -88,10 +89,10 @@ class _PaymentNoticesCardState extends State<PaymentNoticesCard> with WidgetsBin
         Text(cloudUser == null
             ? 'Entra con tu cuenta para recibir aquí los pagos que lleguen al celular con Yape o Plin.'
             : 'Aquí verás los pagos que lleguen al celular con Yape o Plin. En ese celular '
-              'instala Cajazo, entra con esta misma cuenta y activa los avisos en Métodos de pago.',
+              'instala $appName, entra con esta misma cuenta y activa los avisos en Métodos de pago.',
           style: muted)
       else ...[
-        Text('Al cobrar, Cajazo te muestra el pago cuando llega de verdad a tu Yape o Plin.',
+        Text('Al cobrar, $appName te muestra el pago cuando llega de verdad a tu Yape o Plin.',
           style: muted),
         const SizedBox(height: 12),
         Card(margin: EdgeInsets.zero, child: Column(children: [

@@ -2,7 +2,7 @@
 
 **Nombre** (máx. 30)
 
-Cajazo: ventas e inventario
+Cajita: ventas e inventario
 
 **Descripción corta** (máx. 80)
 
@@ -10,7 +10,7 @@ Vende, cobra y controla el stock de tu negocio, incluso sin Internet.
 
 **Descripción completa**
 
-Cajazo es un punto de venta para bodegas, tiendas y negocios pequeños. Tus datos se guardan en tu celular y puedes vender sin Internet.
+Cajita es un punto de venta para bodegas, tiendas de ropa, ferreterías, librerías y otros negocios pequeños. Controla tu stock por talla, color, peso o unidad. Tus datos se guardan en tu celular y puedes vender sin Internet.
 
 VENDE RÁPIDO
 • Escanea códigos de barras con la cámara y ve el total al instante
@@ -29,7 +29,7 @@ LLEVA TUS CUENTAS
 • Cotizaciones, recibos y catálogo en PDF
 • Copia de seguridad de tus datos
 
-Importante: los comprobantes son internos, no son facturas electrónicas. Cajazo no confirma pagos: revisa siempre que el dinero llegó a tu cuenta.
+Importante: los comprobantes son internos, no son facturas electrónicas. Cajita no confirma pagos: revisa siempre que el dinero llegó a tu cuenta.
 
 **Categoría:** Empresa · **Gratis** · **Anuncios:** no
 

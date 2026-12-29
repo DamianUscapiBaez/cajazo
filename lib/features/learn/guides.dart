@@ -1,6 +1,7 @@
 // Guiones de las lecciones que se practican en la aplicación real. Los nombres
 // de [target] y [fill] son los textos de los botones y campos: si cambias uno
 // en su pantalla, cámbialo también aquí. Terminado en * busca el comienzo.
+import 'package:pos_pro/app/app_features.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/cash/repositories/cash_repository.dart';
 import 'package:pos_pro/features/products/repositories/product_repository.dart';
@@ -14,7 +15,7 @@ class GuideStep {
   /// Botón que se toca, o parte de la pantalla que se mira.
   final String? target;
 
-  /// Campo y valor que Cajito escribe de ejemplo.
+  /// Campo y valor que Cajita escribe de ejemplo.
   final Map<String, String> fill;
 
   /// Sección que se abre antes de este paso.
@@ -90,7 +91,7 @@ const guides = <String, Guide>{
     GuideStep.tap('Añadir unidad', 'Se lleva dos', 'Toca + para agregar otra.'),
     GuideStep.tap('Cobrar', 'Toca Cobrar', 'Ya tienes el total.'),
     GuideStep.tap('S/ 10', 'Te paga en efectivo', 'Te da un billete de S/ 10. Tócalo.'),
-    GuideStep.look('Vuelto', 'Mira el vuelto', 'Cajazo ya lo calculó.'),
+    GuideStep.look('Vuelto', 'Mira el vuelto', '$appName ya lo calculó.'),
     GuideStep.tap('Confirmar venta*', 'Confirma la venta', 'El stock se descuenta solo.'),
     GuideStep.tap('Seguir vendiendo', 'Venta lista', 'Vuelve para atender al siguiente.'),
   ]),
@@ -105,7 +106,7 @@ const guides = <String, Guide>{
     GuideStep.look('Galleta de vainilla', 'Aquí está', 'Con su precio y lo que te queda.'),
   ]),
   'lotes': Guide(13, _store, 'Ya sabes controlar vencimientos.', [
-    GuideStep.look(null, 'Un lote es una compra', 'Cada compra de yogur trae su propia fecha. Cajazo vende primero lo que vence antes.'),
+    GuideStep.look(null, 'Un lote es una compra', 'Cada compra de yogur trae su propia fecha. $appName vende primero lo que vence antes.'),
     GuideStep.tap('Lotes y vencimientos', 'Enciéndelo', 'Una sola vez, en Ajustes.'),
     GuideStep.tap('Nuevo producto', 'Crea el producto', 'Ahora estás en Inventario.', page: 3),
     GuideStep.write({'Nombre': 'Yogur de fresa', 'Costo (S/)': '4.20', 'Precio de venta (S/)': '5.50',

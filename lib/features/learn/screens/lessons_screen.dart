@@ -1,4 +1,4 @@
-// Aprende con Cajito: lista de temas y lección paso a paso.
+// Aprende con Cajita: lista de temas y lección paso a paso.
 import 'package:flutter/material.dart';
 
 import 'package:pos_pro/app/theme.dart';
@@ -32,7 +32,7 @@ class LessonsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context), cs = theme.colorScheme, ink = cs.onPrimaryFixed;
     return Scaffold(
-      appBar: AppBar(title: const Text('Aprende con Cajito')),
+      appBar: AppBar(title: const Text('Aprende con Cajita')),
       body: SafeArea(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640),
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 28, 16, 32), children: [
           Material(color: cs.primaryFixed, borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -42,7 +42,7 @@ class LessonsScreen extends StatelessWidget {
                 const Cajito(width: 84),
                 const SizedBox(width: 18),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Conoce tu Cajazo', style: displayType(22, color: ink, height: 1.15)),
+                  Text('Conoce la aplicación', style: displayType(22, color: ink, height: 1.15)),
                   const SizedBox(height: 4),
                   Text('Un paseo por todas las secciones.',
                     style: TextStyle(fontSize: 16, height: 1.35, color: ink)),
@@ -148,7 +148,7 @@ class _LessonPage extends StatelessWidget {
     final theme = Theme.of(context), cs = theme.colorScheme;
     return SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 24, 20, 16), child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      // El ejemplo, con Cajito asomado al borde.
+      // El ejemplo, con Cajita asomada al borde.
       Stack(clipBehavior: Clip.none, children: [
         Container(margin: const EdgeInsets.only(top: 84), padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: cs.primaryFixed, borderRadius: BorderRadius.circular(AppRadius.xl)),

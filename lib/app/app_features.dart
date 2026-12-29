@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
 
+/// Nombre que ve la gente. Se cambia con: python3 tool/nombre.py "Nombre"
+const appName = 'Cajita';
+
 /// Igual que en pubspec.yaml; tool/check_structure.py avisa si no coinciden.
-const appVersion = '1.43.6';
-const appBuild = 86;
+const appVersion = '1.46.0';
+const appBuild = 91;
 
 /// Funciones que se pueden apagar al compilar.
 abstract final class AppFeatures {

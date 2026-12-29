@@ -1,5 +1,6 @@
-// Lecciones de Cajito. Casi todas se practican en la aplicación real (guides.dart).
+// Lecciones de Cajita. Casi todas se practican en la aplicación real (guides.dart).
 // Las que piden permisos o cuenta se explican con dibujos: esas llevan [steps].
+import 'package:pos_pro/app/app_features.dart';
 import 'package:flutter/material.dart';
 
 /// Fila del ejemplo. [on] la destaca; [off] la muestra apagada.
@@ -38,7 +39,7 @@ const lessons = [
   Lesson('fiado', 'Ventas al fiado', 'Quién te debe y cuánto', Icons.account_balance_wallet_outlined, 16),
   Lesson('cotizar', 'Cotizaciones', 'Pasa un precio sin vender', Icons.request_quote_outlined, 15),
   Lesson('yape', 'Yape y Plin', 'Mira si el pago llegó', Icons.qr_code_2, 24, [
-    LessonStep('Cajazo ve el aviso', 'Cuando llega un pago al celular, te muestra quién y cuánto.', [
+    LessonStep('$appName ve el aviso', 'Cuando llega un pago al celular, te muestra quién y cuánto.', [
       Sample(Icons.notifications_active_outlined, 'Ana te pagó', 'S/ 25.00', on: true),
     ]),
     LessonStep('Compruébalo al cobrar', 'Así no dependes de una captura de pantalla.', [

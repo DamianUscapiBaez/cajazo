@@ -1,3 +1,4 @@
+import 'package:pos_pro/app/app_features.dart';
 import 'package:flutter/material.dart';
 
 import 'package:pos_pro/app/theme.dart';
@@ -23,7 +24,7 @@ Future<void> showUpdateSheet(BuildContext context, AppUpdate update) =>
             Text(update.notes, style: theme.textTheme.bodyLarge),
             const SizedBox(height: 12),
           ],
-          Text('Cajazo ${update.version}. Tus datos no se pierden al actualizar.',
+          Text('$appName ${update.version}. Tus datos no se pierden al actualizar.',
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           const SizedBox(height: 24),
           FilledButton(

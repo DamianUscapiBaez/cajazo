@@ -1,3 +1,4 @@
+import 'package:pos_pro/app/app_features.dart';
 import 'package:flutter/material.dart';
 
 import 'package:pos_pro/app/theme.dart';
@@ -44,7 +45,7 @@ class SideNav extends StatelessWidget {
               const CajazoMark(size: 36, onBar: true),
               if (expanded) ...[
                 const SizedBox(width: 10),
-                Expanded(child: Text('Cajazo', maxLines: 1,
+                Expanded(child: Text(appName, maxLines: 1,
                   style: displayType(22, color: Colors.white))),
               ],
             ]),

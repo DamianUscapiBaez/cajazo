@@ -1,3 +1,4 @@
+import 'package:pos_pro/app/app_features.dart';
 import 'package:flutter/material.dart';
 
 import 'package:pos_pro/app/theme.dart';
@@ -15,7 +16,7 @@ class BrandColorPicker extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Personaliza Cajazo',
+            'Personaliza $appName',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 8),

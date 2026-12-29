@@ -25,5 +25,5 @@ SHA=$(LC_ALL=C "$herramienta" -J-Duser.language=en -list -v -keystore "$JKS" -al
 echo
 echo "Copia esto en Google Cloud > Clientes > Crear cliente > Android:"
 echo
-echo "  Nombre del paquete:  com.runia.cajazo"
+echo "  Nombre del paquete:  com.cajazo.app"
 echo "  Huella SHA-1:        $SHA"

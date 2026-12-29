@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.pospro" "\0"
-            VALUE "FileDescription", "Cajazo" "\0"
+            VALUE "CompanyName", "Runia" "\0"
+            VALUE "FileDescription", "Cajita" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "pos_pro" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.pospro. All rights reserved." "\0"
             VALUE "OriginalFilename", "pos_pro.exe" "\0"
-            VALUE "ProductName", "Cajazo" "\0"
+            VALUE "ProductName", "Cajita" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

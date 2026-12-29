@@ -1,20 +1,20 @@
-Momento con menos RAM libre: 7002 MB (14:33:20)
+Momento con menos RAM libre: 5390 MB (14:35:55)
                total       usado       libre  compartido   búf/caché  disponible
-Mem:           15158        8156        2596        1089        5854        7002
-Inter:          4095        1242        2853
+Mem:           15158        9768         209         998        6515        5390
+Inter:          4095        1416        2679
 
 MB    PROGRAMA
-677   dart:dartdev_ao
-675   brave
-563   code
-520   code
-436   brave
-410   brave
-410   brave
-406   brave
-401   java
-391   brave
-305   brave
+2107  java
+681   dart:dartdev_ao
+653   brave
+520   brave
+507   code
+504   code
+407   brave
+405   brave
+392   brave
+360   brave
+306   brave
 296   brave
 257   brave
 253   brave

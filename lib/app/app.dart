@@ -1,5 +1,6 @@
 // GUÍA DE MANTENIMIENTO: Arranca la aplicación y reúne sus servicios. Empieza aquí si necesitas cambiar el inicio de sesión o la pantalla inicial.
 // Cajazo | Raíz de composición y arranque.
+import 'package:pos_pro/app/app_features.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -56,7 +57,7 @@ Future<void> startPosPro() async {
   if (catalogId != null) {
     runApp(
       MaterialApp(
-        title: 'Cajazo',
+        title: appName,
         debugShowCheckedModeBanner: false,
         theme: style(false),
         builder: responsiveText,
@@ -87,7 +88,7 @@ class _BootstrapState extends State<_Bootstrap> {
   Widget build(BuildContext context) => FutureBuilder<Shop>(
     future: loading, builder: (_, snapshot) {
       if (snapshot.hasData) return PosProApp(store: snapshot.data!, showWelcome: true);
-      return MaterialApp(title: 'Cajazo', debugShowCheckedModeBanner: false, theme: style(false), locale: const Locale('es'),
+      return MaterialApp(title: appName, debugShowCheckedModeBanner: false, theme: style(false), locale: const Locale('es'),
         builder: responsiveText,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         supportedLocales: const [Locale('es')],
@@ -167,7 +168,7 @@ class _App extends State<PosProApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => MaterialApp(
     key: ValueKey('account-${s.workspace}-$changing'),
-    title: 'Cajazo',
+    title: appName,
     locale: const Locale('es'),
     debugShowCheckedModeBanner: false,
     theme: style(false, brand: s.data['brandColor']),
@@ -183,7 +184,7 @@ class _App extends State<PosProApp> with WidgetsBindingObserver {
         : s.workspace != (cloudUser?.id ?? 'local')
         ? const Scaffold(
             body: Center(
-              child: Text('No se pudo abrir la cuenta. Reinicia Cajazo.'),
+              child: Text('No se pudo abrir la cuenta. Reinicia $appName.'),
             ),
           )
         : widget.showWelcome &&

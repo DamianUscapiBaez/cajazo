@@ -1,12 +1,12 @@
 # Ficha para Google Play
-Nombre: Cajazo
+Nombre: Cajita
 
 Descripción corta (menos de 80 caracteres):
 Vende, controla tu inventario y administra tu caja desde el celular.
 
 Descripción completa (modo local):
 
-Cajazo es un sistema de punto de venta pensado para pequeños negocios que desean registrar sus ventas y mantener el control de sus productos desde un solo dispositivo.
+Cajita es un sistema de punto de venta pensado para pequeños negocios que desean registrar sus ventas y mantener el control de sus productos desde un solo dispositivo.
 
 - Registra ventas y administra tu inventario.
 - Organiza productos por categorías, variantes y unidades.
@@ -18,7 +18,7 @@ Cajazo es un sistema de punto de venta pensado para pequeños negocios que desea
 
 Ideal para bodegas, minimarkets, tiendas de ropa, ferreterías y otros negocios.
 
-Cajazo · Runia.
+Cajita · Runia.
 
 Categoría sugerida: Negocios.
 Idioma sugerido: Español (Latinoamérica).

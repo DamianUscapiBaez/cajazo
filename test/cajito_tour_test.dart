@@ -27,7 +27,7 @@ void main() {
   });
 
   for (final size in const [Size(320, 640), Size(390, 844), Size(1280, 800)]) {
-    testWidgets('Cajito recorre toda la aplicación en ${size.width.round()} px', (tester) async {
+    testWidgets('Cajita recorre toda la aplicación en ${size.width.round()} px', (tester) async {
       final shop = await open(tester, size);
       await tester.tap(find.text('Empezar'));
       await tester.pumpAndSettle();

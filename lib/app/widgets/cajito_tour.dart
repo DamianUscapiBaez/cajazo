@@ -1,4 +1,4 @@
-// Recorrido de Cajito por la aplicación real: abre cada sección, ilumina el
+// Recorrido de Cajita por la aplicación real: abre cada sección, ilumina el
 // botón del que habla y lo explica en una frase. No toca ningún dato.
 import 'package:flutter/material.dart';
 
@@ -22,7 +22,7 @@ class TourStop {
 }
 
 const tourStops = [
-  TourStop(1, 'Hola, soy Cajito', 'Te muestro tu Cajazo. Es rápido.'),
+  TourStop(1, 'Hola, soy Cajita', 'Te muestro cómo funciona. Es rápido.'),
   TourStop(1, 'Punto de venta', 'Aquí vendes. Toca un producto y luego Cobrar.'),
   TourStop(1, 'Escanear', 'Apunta al código de barras y se agrega solo.', target: 'Escanear'),
   TourStop(3, 'Inventario', 'Aquí agregas tus productos y ves cuánto te queda de cada uno.', target: 'Nuevo producto'),
@@ -33,7 +33,7 @@ const tourStops = [
   TourStop(12, 'Catálogo', 'Manda tus productos y precios por WhatsApp.'),
   TourStop(1, 'Menú', 'Aquí están las demás secciones, como Clientes y Categorías.', target: 'Menú'),
   TourStop(13, 'Ajustes', 'Tu negocio, Yape, la impresora y tu copia de seguridad.'),
-  TourStop(13, 'Aprende más', 'Lotes, variantes, kardex y fiado: te los explico con ejemplos.', target: 'Aprende con Cajito'),
+  TourStop(13, 'Aprende más', 'Lotes, variantes, kardex y fiado: te los explico con ejemplos.', target: 'Aprende con Cajita'),
   TourStop(3, 'Listo', 'Empieza agregando tu primer producto.', target: 'Nuevo producto'),
 ];
 
@@ -185,7 +185,7 @@ class _CajitoTourState extends State<CajitoTour> with SingleTickerProviderStateM
               : first ? Alignment.center : Alignment.bottomCenter,
           child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440),
             child: SingleChildScrollView(child: Stack(children: [
-              // Cajito se asoma por encima de la tarjeta.
+              // Cajita se asoma por encima de la tarjeta.
               Positioned(left: 18, top: 0, child: Cajito(width: first ? 116 : 84,
                 mood: first ? CajitoMood.hello : last ? CajitoMood.happy : CajitoMood.pointing)),
               Padding(padding: EdgeInsets.only(top: first ? 98 : 71), child: card),

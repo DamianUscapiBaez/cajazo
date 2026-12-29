@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'license.dart';
 import 'plan.dart';
 import 'proof.dart';
+import 'release.dart';
 
 class RuniaConfig {
   /// Dirección de Runia Control, sin `/api`.
@@ -133,6 +134,14 @@ class Runia {
     if (data.$1 != 200) _reject(data.$1, data.$2);
     final list = data.$2['plans'];
     return [if (list is List) for (final item in list) if (RuniaPlan.parse(item) case final plan?) plan];
+  }
+
+  /// Última versión publicada para cada plataforma. No necesita licencia.
+  Future<List<RuniaRelease>> releases() async {
+    final data = await _send(http.Request('GET', _uri('/api/v1/app/releases', {'product': config.product})));
+    if (data.$1 != 200) _reject(data.$1, data.$2);
+    final latest = data.$2['latest'];
+    return [if (latest is Map) for (final item in latest.values) if (RuniaRelease.parse(item) case final release?) release];
   }
 
   /// Anota la hora actual. Llamarlo de vez en cuando, por ejemplo al vender.

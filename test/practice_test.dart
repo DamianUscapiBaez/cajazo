@@ -9,7 +9,7 @@ import 'package:pos_pro/features/learn/lessons.dart';
 import 'package:pos_pro/features/learn/practice.dart';
 
 /// Recorre cada práctica tocando los botones verdaderos. Si alguien cambia el
-/// nombre de un botón, aquí se ve en qué paso se pierde Cajito.
+/// nombre de un botón, aquí se ve en qué paso se pierde Cajita.
 void main() {
   final touch = AppLayout.touchApp;
   setUp(() => AppLayout.touchApp = true);

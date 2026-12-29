@@ -1,6 +1,7 @@
 // Práctica guiada: abre la aplicación real con un negocio inventado, ilumina el
 // botón que toca y deja pasar el dedo solo ahí. Nada llega al negocio verdadero:
 // los datos viven en memoria y se descartan al salir.
+import 'package:pos_pro/app/app_features.dart';
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
@@ -380,7 +381,7 @@ class _PracticeState extends State<_Practice> {
   @override
   Widget build(BuildContext context) {
     final app = KeyedSubtree(key: _app, child: MaterialApp(
-      title: 'Cajazo',
+      title: appName,
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _messages,
       theme: Theme.of(context),
