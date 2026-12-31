@@ -6,7 +6,7 @@ import 'package:pos_pro/services/payments/payment_notices.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart';
 import 'package:pos_pro/shared/widgets/app_dialog.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 
 /// Activa la lectura de pagos y su envío a la web o a otros celulares.
 class PaymentNoticesCard extends StatefulWidget {

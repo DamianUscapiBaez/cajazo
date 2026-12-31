@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PROP=android/key.properties
-[ -f "$PROP" ] || { echo "No encuentro $PROP. Ejecuta esto en la carpeta de Cajazo que tiene tu clave."; exit 1; }
+[ -f "$PROP" ] || { echo "No encuentro $PROP. Ejecuta esto en la carpeta de Cajita que tiene tu clave."; exit 1; }
 leer() { sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" "$PROP" | head -n 1 | tr -d '\r'; }
 JKS=$(leer storeFile); case "$JKS" in /*) ;; *) JKS="android/$JKS" ;; esac
 [ -f "$JKS" ] || { echo "No encuentro tu clave: $JKS"; exit 1; }
@@ -25,5 +25,5 @@ SHA=$(LC_ALL=C "$herramienta" -J-Duser.language=en -list -v -keystore "$JKS" -al
 echo
 echo "Copia esto en Google Cloud > Clientes > Crear cliente > Android:"
 echo
-echo "  Nombre del paquete:  com.cajazo.app"
+echo "  Nombre del paquete:  com.runia.cajita"
 echo "  Huella SHA-1:        $SHA"

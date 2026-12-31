@@ -7,6 +7,7 @@ import 'package:pos_pro/app/app_layout.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/services/documents/documents.dart';
+import 'package:pos_pro/services/share/whatsapp.dart';
 import 'package:pos_pro/shared/widgets/app_dialog.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
@@ -17,9 +18,9 @@ import 'package:pos_pro/shared/widgets/register_ui.dart';
 /// Presenta el resumen sin desmontar la navegación en pantallas amplias.
 Future<void> showSaleReceipt(BuildContext context, {
   required Data sale, required Data printer, bool completed = false,
-  Future<bool> Function(String,bool)? onVoid, Future<bool> Function()? onCorrect, Future<bool> Function()? onPaid, List<String> customers = const [],
+  Future<bool> Function(String,bool)? onVoid, Future<bool> Function()? onCorrect, Future<bool> Function()? onPaid, List<String> customers = const [], String? phone,
 }) async {
-  final screen = SaleReceiptScreen(sale: sale, printer: printer, completed: completed, onVoid:onVoid,onCorrect:onCorrect,onPaid:onPaid,customers:customers);
+  final screen = SaleReceiptScreen(sale: sale, printer: printer, completed: completed, onVoid:onVoid,onCorrect:onCorrect,onPaid:onPaid,customers:customers,phone:phone);
   if (AppLayout.desk(context)) {
     await showDialog<void>(context: context, builder: (ctx) => Dialog(
       clipBehavior: Clip.antiAlias,
@@ -37,7 +38,10 @@ class SaleReceiptScreen extends StatefulWidget {
   final Future<bool> Function(String,bool)? onVoid;
   final Future<bool> Function()? onCorrect, onPaid;
   final List<String> customers;
-  const SaleReceiptScreen({super.key, required this.sale, required this.printer, this.completed = false,this.onVoid,this.onCorrect,this.onPaid,this.customers=const []});
+
+  /// WhatsApp del cliente, si lo tiene guardado.
+  final String? phone;
+  const SaleReceiptScreen({super.key, required this.sale, required this.printer, this.completed = false,this.onVoid,this.onCorrect,this.onPaid,this.customers=const [],this.phone});
   @override
   State<SaleReceiptScreen> createState() => _SaleReceiptScreenState();
 }
@@ -179,6 +183,10 @@ class _SaleReceiptScreenState extends State<SaleReceiptScreen> {
         if (!voided && (credit || number(sale['balance']) <= 0)) OutlinedButton.icon(onPressed: busy || !AppFeatures.pdfAvailable ? null : preview, icon: const Icon(Icons.receipt_long_outlined), label: Text(credit ? 'Ver constancia PDF' : 'Previsualizar ticket')),
         const SizedBox(height: 8),
         if (!voided) ...[
+        OutlinedButton.icon(onPressed: busy ? null : () => perform(() async {
+          if (!await openWhatsapp(saleMessage(sale), widget.phone) && mounted) showNotice(context, 'No se pudo abrir WhatsApp');
+        }), icon: const Icon(Icons.chat_outlined), label: const Text('Enviar por WhatsApp')),
+        const SizedBox(height: 8),
         if (kIsWeb)
           OutlinedButton.icon(onPressed: busy || !AppFeatures.pdfAvailable ? null : () => perform(() async {
             await downloadPdf(await document(sale['company'], [], sale: sale, printer: widget.printer), '${credit ? 'Credito' : 'Venta'}-${sale['id']}.pdf');

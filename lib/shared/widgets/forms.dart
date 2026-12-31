@@ -1,10 +1,11 @@
 // GUÍA DE MANTENIMIENTO: Componente visual reutilizable. Revisa su constructor para conocer los datos y callbacks que recibe; evita duplicar su diseño.
-// Cajazo | Campos reutilizables, validación, selección de imágenes y lectura de códigos.
+// Cajita | Campos reutilizables, validación, selección de imágenes y lectura de códigos.
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:pos_pro/services/security/owner_pin.dart';
 import 'package:pos_pro/shared/number_input.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/app/workspace_state.dart';
@@ -52,12 +53,12 @@ mixin FormsModule on WorkspaceState {
           });
           Future<void> image(ImageSource source) async {
             try {
-              final file = await ImagePicker().pickImage(
+              final file = await OwnerPin.instance.picking(() => ImagePicker().pickImage(
                 source: source,
                 maxWidth: s.data['photoMode'] == 'balanced' ? 900 : 700,
                 maxHeight: s.data['photoMode'] == 'balanced' ? 900 : 700,
                 imageQuality: 72,
-              );
+              ));
               if (file == null) return;
               final bytes = await file.readAsBytes();
               if (bytes.length > 4000000)

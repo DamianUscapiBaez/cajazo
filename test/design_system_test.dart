@@ -15,6 +15,7 @@ import 'package:pos_pro/shared/widgets/range_picker.dart';
 Shop busyShop() {
   final s = Shop();
   s.data['suppliersEnabled'] = true;
+  s.data['catalogOn'] = true;
   s.rows('customers').add({'name': 'Bodega con un nombre bastante largo S.A.C.', 'phone': '987654321'});
   s.rows('suppliers').add({'name': 'Distribuidora', 'phone': '987654321'});
   s.rows('products').add({

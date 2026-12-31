@@ -1,8 +1,9 @@
 // GUÍA DE MANTENIMIENTO: Gestiona carrito, interfaz de venta y checkout. Cambios de stock deben coordinarse con el guardado de la venta.
-// Cajazo | Carrito, cobro, turnos de caja e informes.
+// Cajita | Carrito, cobro, turnos de caja e informes.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:pos_pro/services/share/whatsapp.dart';
 import 'package:pos_pro/shared/number_input.dart';
 import 'package:pos_pro/app/app_features.dart';
 import 'package:pos_pro/app/app_layout.dart';
@@ -17,7 +18,7 @@ import 'package:pos_pro/services/sounds/sounds.dart';
 import 'package:pos_pro/shared/form_fields.dart';
 import 'package:pos_pro/shared/widgets/adaptive_modal.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/lot_selection.dart';
 import 'package:pos_pro/shared/widgets/product_image.dart';
 import 'package:pos_pro/shared/widgets/register_ui.dart';
@@ -242,7 +243,7 @@ mixin SalesModule on WorkspaceState {
             child: const Text('Cotizar', maxLines: 1)),
         ]),
     ];
-    const empty = CajazoEmpty(icon: Icons.shopping_cart_outlined,
+    const empty = CajitaEmpty(icon: Icons.shopping_cart_outlined,
       title: 'Tu carrito está vacío', detail: 'Agrega un producto para comenzar.');
     Widget line(String code) => cartLine(code, () => onChange?.call());
     final codes = cart.keys.toList();
@@ -456,7 +457,7 @@ mixin SalesModule on WorkspaceState {
             ),
             const SizedBox(height: 8),
         ];
-        final empty = CajazoEmpty(
+        final empty = CajitaEmpty(
                       icon: Icons.inventory_2_outlined,
                       title: noProducts ? 'Registra tu primer producto' : 'No encontramos productos',
                       detail: noProducts
@@ -595,7 +596,7 @@ mixin SalesModule on WorkspaceState {
           (AppFeatures.pdfAvailable || PrinterService.usesBluetooth(printer))) {
         await run(() => ticket(sale, printer));
       }
-      if (mounted) await showSaleReceipt(context, sale: credit ? {...sale, 'creditTemplate': s.data['creditTemplate']} : sale, printer: printer, completed: true);
+      if (mounted) await showSaleReceipt(context, sale: credit ? {...sale, 'creditTemplate': s.data['creditTemplate']} : sale, printer: printer, completed: true, phone: contactPhone(s, sale['customer']));
     }
   }
 }

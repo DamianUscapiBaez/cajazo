@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:runia/runia.dart' show RuniaStatus;
 
+import 'package:pos_pro/features/security/owner_pin_ui.dart';
+import 'package:pos_pro/services/security/owner_pin.dart';
 import 'package:pos_pro/app/app_layout.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/app/widgets/mobile_navbar.dart';
@@ -47,14 +49,14 @@ import 'package:pos_pro/services/sync/live_events.dart';
 import 'package:pos_pro/services/sync/widgets/realtime.dart';
 import 'package:pos_pro/shared/error_text.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/forms.dart';
 import 'package:pos_pro/shared/widgets/product_image.dart';
 import 'package:pos_pro/shared/widgets/register_ui.dart';
 
 import 'app_features.dart';
 import 'menu.dart';
-import 'widgets/cajito_tour.dart';
+import 'widgets/cajita_tour.dart';
 import 'widgets/update_sheet.dart';
 import 'widgets/side_nav.dart';
 import 'workspace_state.dart';
@@ -139,7 +141,12 @@ class _Home extends WorkspaceState
   /// Empieza o renueva la licencia y avisa, una vez al día, si está por terminar.
   Future<void> _checkLicense() async {
     final service = LicenseService.instance;
+    final had = service.license.status;
     await service.start(s, save);
+    if (mounted && had != RuniaStatus.none && had != RuniaStatus.active &&
+        service.license.status == RuniaStatus.active) {
+      return showNotice(context, 'Tu plan ya está activo', tone: NoticeTone.success);
+    }
     final left = service.license.daysLeft;
     final soon = service.license.status != RuniaStatus.none &&
         (!service.license.canOperate || (left != null && left <= 3));
@@ -243,6 +250,10 @@ class _Home extends WorkspaceState
       unawaited(_payments.start());
       unawaited(_checkLicense());
       _planCopy();
+      if (_ownerPages.contains(page) && _tour == null && OwnerPin.instance.needed) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        go(1);
+      }
     } else if (state == AppLifecycleState.paused) {
       _payments.stop();
       // Al salir de la app se guarda lo último, sin esperar el intervalo completo.
@@ -266,6 +277,13 @@ class _Home extends WorkspaceState
 
   // La sesión de venta vive en WorkspaceState, no en una pantalla temporal.
   bool get _mobile => !AppLayout.desk(context);
+  /// Muestran ganancias o cambian la configuración: con PIN, solo el dueño.
+  static const _ownerPages = [0, 11, 13, 17, 19, 20, 21, 23, 24];
+
+  Future<void> _goWithPin(int n) async {
+    if (await ownerAccess(context) && mounted) go(n);
+  }
+
   static const _settingsChildren = [17, 19, 20, 21, 23, 24];
   bool _fromSettings = false;
 
@@ -274,10 +292,15 @@ class _Home extends WorkspaceState
     if (busy || !mounted) return;
     if (n == 2) n = 3;
     if (n < 0 || n >= menu.length || n == page) return;
+    if (_ownerPages.contains(n) && !s.isPractice && _tour == null && OwnerPin.instance.needed) {
+      unawaited(_goWithPin(n));
+      return;
+    }
     // Un solo módulo activo; únicamente los hijos de Ajustes conservan su padre.
     _fromSettings = n != 13 && _settingsChildren.contains(n) &&
         (page == 13 || _fromSettings);
     page = n;
+    OwnerPin.instance.inside = _ownerPages.contains(n);
     productLimit = 12;
     query = '';
     category = '';
@@ -404,7 +427,7 @@ class _Home extends WorkspaceState
               (0, 'Resumen', 'Indicadores del negocio'),
               (11, 'Reportes', 'Análisis de ventas'),
             ])
-              if (item.$1 != 10 || s.suppliersEnabled)
+              if ((item.$1 != 10 || s.suppliersEnabled) && (item.$1 != 12 || s.catalogEnabled))
                 ListTile(
                   leading: ToneIcon(menu[item.$1].$2, tone: menuTone(item.$1)),
                   title: Text(item.$2),
@@ -466,7 +489,7 @@ class _Home extends WorkspaceState
                 SideNav(
                   page: page,
                   expanded: full,
-                  showSuppliers: s.suppliersEnabled,
+                  hidden: {if (!s.suppliersEnabled) 10, if (!s.catalogEnabled) 12},
                   onNavigate: go,
                 ),
               Expanded(child: MediaQuery.removePadding(
@@ -486,7 +509,7 @@ class _Home extends WorkspaceState
               title: Row(
                 children: [
                   if (!wide && page == 1 && width >= 360) ...[
-                    const CajazoMark(size: 36, onBar: true),
+                    const CajitaMark(size: 36, onBar: true),
                     const SizedBox(width: 10),
                   ],
                   Expanded(
@@ -572,7 +595,7 @@ class _Home extends WorkspaceState
               )),
             ]),
           ),
-            if (_tour case final stop?) Positioned.fill(child: CajitoTour(index: stop, app: _app,
+            if (_tour case final stop?) Positioned.fill(child: CajitaTour(index: stop, app: _app,
               trialDays: LicenseService.instance.license.status == RuniaStatus.trial
                   ? LicenseService.instance.license.daysLeft : null,
               onMove: _moveTour, onClose: _endTour,

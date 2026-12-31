@@ -1,9 +1,12 @@
 // GUÍA DE MANTENIMIENTO: Componente visual reutilizable. Revisa su constructor para conocer los datos y callbacks que recibe; evita duplicar su diseño.
-// Cajazo | Configuración de nube, cuentas y copias de seguridad.
+// Cajita | Configuración de nube, cuentas y copias de seguridad.
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/features/security/owner_pin_ui.dart';
+import 'package:pos_pro/services/backup/restore_point.dart';
+import 'package:pos_pro/features/subscriptions/screens/license_sheet.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/app/workspace_state.dart';
 import 'package:pos_pro/data/store.dart';
@@ -14,7 +17,7 @@ import 'package:pos_pro/services/sync/cloud_copy.dart';
 import 'package:pos_pro/features/settings/screens/privacy_screen.dart';
 import 'package:pos_pro/shared/components.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 
 /// Configuración de nube, cuentas y copias de seguridad.
 mixin AccountsModule on WorkspaceState {
@@ -164,27 +167,34 @@ mixin AccountsModule on WorkspaceState {
 
   /// Recupera una copia remota mediante el flujo de restauración.
   @override
-  Future<void> cloudRestore() async {
+  Future<void> cloudRestore() =>
+      oncePerDay(context, s, 'restaurar', 'Ya restauraste una copia hoy. Mañana puedes hacerlo otra vez.', _cloudRestore);
+
+  Future<bool> _cloudRestore() async {
+    if (!await ownerAccess(context, detail: 'Para restaurar una copia', always: true) || !mounted) return false;
     final copy = await findCloudCopy();
-    if (!mounted) return;
+    if (!mounted) return false;
     if (copy == null) {
       toast('Aún no hay una copia');
-      return;
+      return false;
     }
     if (await confirm(
-      '¿Restaurar la copia del ${cloudCopyDate(copy.updatedAt)}? Reemplaza el espacio actual. Exporta primero una copia si tienes cambios.',
+      '¿Restaurar la copia del ${cloudCopyDate(copy.updatedAt)}? Reemplaza el espacio actual. Podrás deshacerlo en Ajustes, Copia de seguridad.',
       action: 'Restaurar',
       danger: true,
       icon: Icons.restore,
     )) {
       final data = await readCloudCopy(s.data['revision'] as int);
+      await keepRestorePoint(s);
       if (await save(() => s.data = data)) {
         cart.clear();
         variableProducts.clear();
         activeQuote = null;
         go(1);
         widget.redraw();
+        return true;
       }
     }
+    return false;
   }
 }

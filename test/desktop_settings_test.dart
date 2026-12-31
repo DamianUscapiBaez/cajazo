@@ -25,13 +25,13 @@ void main() {
       of: find.byWidgetPredicate((w) => w is AppInput && w.label == label),
       matching: find.byType(TextFormField),
     );
-    await tester.enterText(field('Nombre del negocio'), 'Cajazo test');
+    await tester.enterText(field('Nombre del negocio'), 'Cajita test');
     final footer = field('Mensaje personalizado (opcional)');
     await tester.ensureVisible(footer);
     await tester.enterText(footer, 'Gracias por tu preferencia');
     await tester.tap(find.text('Guardar cambios'));
     await tester.pumpAndSettle();
-    expect(shop.data['company']['name'], 'Cajazo test');
+    expect(shop.data['company']['name'], 'Cajita test');
     expect(shop.data['company']['footer'], 'Gracias por tu preferencia');
     expect(shop.data['company']['ticketFooter'], 'Gracias por tu preferencia');
     expect(find.byTooltip('Caja'), findsOneWidget);

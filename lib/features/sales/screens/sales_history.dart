@@ -2,6 +2,8 @@
 // Consulta registros; anular y corregir se delegan a Shop dentro de save().
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/services/share/whatsapp.dart';
+import 'package:pos_pro/features/security/owner_pin_ui.dart';
 import 'package:pos_pro/app/app_features.dart';
 import 'package:pos_pro/app/workspace_state.dart';
 import 'package:pos_pro/data/store.dart';
@@ -9,7 +11,7 @@ import 'package:pos_pro/services/documents/documents.dart';
 import 'package:pos_pro/shared/components.dart';
 import 'package:pos_pro/shared/widgets/app_dialog.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/document_preview.dart';
 import 'package:pos_pro/shared/widgets/range_picker.dart';
 
@@ -152,7 +154,7 @@ mixin SalesHistoryModule on WorkspaceState {
         ],
       ),
       if (rows.isEmpty)
-        Card(child: CajazoEmpty(
+        Card(child: CajitaEmpty(
           icon: Icons.receipt_long_outlined,
           title: empty ? 'Todavía no hay ventas' : 'Sin operaciones en este período',
           detail: empty ? 'Aquí aparecerá cada cobro que registres.'
@@ -263,7 +265,9 @@ mixin SalesHistoryModule on WorkspaceState {
     sale: kind == 'Créditos' ? {...v, 'creditTemplate': s.data['creditTemplate']} : v,
     printer: Map<String, dynamic>.from(s.data['printer']),
     customers: s.names('customers'),
+    phone: contactPhone(s, v['customer']),
     onVoid: kind != 'Ventas' ? null : (reason, restore) async {
+      if (!await ownerAccess(context, detail: 'Para anular una venta')) return false;
       final ok = await save(() => s.voidSale(_currentSale(v), reason, restoreStock: restore));
       if (ok) toast('Se anuló la venta #${v['id']}');
       return ok;
@@ -279,6 +283,7 @@ mixin SalesHistoryModule on WorkspaceState {
 
   /// Anula la venta original y devuelve sus productos al carrito.
   Future<bool> _correctSale(Data v) async {
+    if (!await ownerAccess(context, detail: 'Para corregir una venta') || !mounted) return false;
     if (cart.isNotEmpty) {
       toast('Finaliza o vacía el carrito actual antes de corregir.');
       return false;

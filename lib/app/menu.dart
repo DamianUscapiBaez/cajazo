@@ -1,7 +1,7 @@
 // Módulos de la aplicación. La posición es el identificador de página: no reordenar.
 import 'package:flutter/material.dart';
 
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 
 const menu = [
   ('Resumen', Icons.dashboard_outlined), // 0
@@ -36,10 +36,10 @@ const railOrder = [
   1, 22, 0, 8, 15, 16, // Operación
   3, 4, 5, // Inventario
   9, 10, // Contactos
-  12, 18, 11, 14, // Gestión
+  11, 18, 12, 14, // Gestión
 ];
 
-const railGroups = {1: 'Operación', 3: 'Inventario', 9: 'Contactos', 12: 'Gestión'};
+const railGroups = {1: 'Operación', 3: 'Inventario', 9: 'Contactos', 11: 'Gestión'};
 
 /// Un color por familia de módulos: ayuda a ubicarse y no cambia entre pantallas.
 IconTone menuTone(int page) => page == 14 ? IconTone.danger : IconTone.primary;

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_pro/app/shell.dart';
 import 'package:pos_pro/app/theme.dart';
-import 'package:pos_pro/app/widgets/cajito_tour.dart';
+import 'package:pos_pro/app/widgets/cajita_tour.dart';
 import 'package:pos_pro/data/store.dart';
 
 Future<Shop> open(WidgetTester tester, Size size) async {
@@ -41,7 +41,7 @@ void main() {
       }
       await tester.tap(find.text('Cerrar'));
       await tester.pumpAndSettle();
-      expect(find.byType(CajitoTour), findsNothing);
+      expect(find.byType(CajitaTour), findsNothing);
       expect(needsTour(shop), isFalse);
       expect(shop.rows('products'), isEmpty);
       expect(tester.takeException(), isNull);

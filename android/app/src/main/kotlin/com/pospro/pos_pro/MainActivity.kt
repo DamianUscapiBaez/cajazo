@@ -6,6 +6,7 @@ import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
 import android.Manifest
 import android.content.BroadcastReceiver
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -16,6 +17,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -28,6 +30,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -230,6 +233,21 @@ class MainActivity : FlutterActivity() {
             .addOnCompleteListener { segmenter.close() }
     }
 
+    /** Usa la carpeta temporal que ya publica el complemento `printing`. */
+    private fun shareFile(name: String, bytes: ByteArray) {
+        val folder = File(cacheDir, "share")
+        folder.mkdirs()
+        // La copia anterior no se queda en el equipo.
+        folder.listFiles()?.filter { it.name.endsWith(".cajita") }?.forEach { it.delete() }
+        File(folder, name).writeBytes(bytes)
+        val uri = Uri.Builder().scheme("content").authority("$packageName.flutter.printing")
+            .appendPath("share").appendPath(name).build()
+        val send = Intent(Intent.ACTION_SEND).setType("application/octet-stream")
+            .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = ClipData.newRawUri(name, uri)
+        startActivity(Intent.createChooser(send, "Enviar copia").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    }
+
     // Avisos de stock. Tocarlos abre el inventario o la reposición.
     private class Notice(val title: String, val body: String, val sku: String, val photo: ByteArray?)
     private var pendingNotice: Notice? = null
@@ -263,17 +281,25 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
-        MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/sound").setMethodCallHandler { call, result ->
+        MethodChannel(engine.dartExecutor.binaryMessenger, "cajita/sound").setMethodCallHandler { call, result ->
             if (call.method == "play") { playSound(call.arguments as? String); result.success(null) }
             else result.notImplemented()
         }
-        MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/photo").setMethodCallHandler { call, result ->
+        MethodChannel(engine.dartExecutor.binaryMessenger, "cajita/photo").setMethodCallHandler { call, result ->
             val bytes = call.arguments as? ByteArray
             if (call.method != "cutout") result.notImplemented()
             else if (bytes == null) result.error("PHOTO", "Foto inválida", null)
             else try { cutout(bytes, result) } catch (e: Exception) { result.error("MODEL", e.message, null) }
         }
-        notices = MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/notify")
+        MethodChannel(engine.dartExecutor.binaryMessenger, "cajita/share").setMethodCallHandler { call, result ->
+            val name = call.argument<String>("name")
+            val bytes = call.argument<ByteArray>("bytes")
+            if (call.method != "file") result.notImplemented()
+            else if (name == null || bytes == null || File(name).name != name) result.error("SHARE", "Archivo inválido", null)
+            else try { shareFile(name, bytes); result.success(null) }
+            catch (e: Exception) { result.error("SHARE", e.message ?: "No se pudo enviar", null) }
+        }
+        notices = MethodChannel(engine.dartExecutor.binaryMessenger, "cajita/notify")
         notices?.setMethodCallHandler { call, result ->
             if (call.method == "show") {
                 showNotice(Notice(call.argument<String>("title") ?: "Cajita",
@@ -290,7 +316,7 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             } else result.notImplemented()
         }
-        MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/device").setMethodCallHandler { call, result ->
+        MethodChannel(engine.dartExecutor.binaryMessenger, "cajita/device").setMethodCallHandler { call, result ->
             // Propio de esta app y de este equipo; no cambia al reinstalar.
             if (call.method == "info") result.success(mapOf(
                 "id" to (Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: ""),
@@ -298,7 +324,7 @@ class MainActivity : FlutterActivity() {
             else result.notImplemented()
         }
         Payments.wake(applicationContext)
-        MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/payments").setMethodCallHandler { call, result ->
+        MethodChannel(engine.dartExecutor.binaryMessenger, "cajita/payments").setMethodCallHandler { call, result ->
             val app = applicationContext
             when (call.method) {
                 "status" -> result.success(Payments.status(app))
@@ -320,7 +346,7 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
-        MethodChannel(engine.dartExecutor.binaryMessenger, "cajazo/printer").setMethodCallHandler { call, result ->
+        MethodChannel(engine.dartExecutor.binaryMessenger, "cajita/printer").setMethodCallHandler { call, result ->
             when (call.method) {
                 "scan" -> allowed(true, result) { beginScan(result) }
                 "devices" -> allowed(false, result) {
@@ -336,7 +362,7 @@ class MainActivity : FlutterActivity() {
                     val address = call.argument<String>("address")
                     if (address == null) { result.error("BT", "Selecciona una impresora", null); return@allowed }
                     val bytes = if (call.method == "write") call.argument<ByteArray>("bytes")
-                        else if (call.method == "test") byteArrayOf(27,64) + "CAJAZO\nPrueba de impresion\n\n\n".toByteArray()
+                        else if (call.method == "test") byteArrayOf(27,64) + "${applicationInfo.loadLabel(packageManager)}\nPrueba de impresion\n\n\n".toByteArray()
                         else null
                     if (call.method == "write" && (bytes == null || bytes.isEmpty() || bytes.size > 1024 * 1024)) {
                         result.error("PRINT", "Datos de impresión inválidos", null); return@allowed

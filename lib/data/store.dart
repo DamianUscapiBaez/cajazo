@@ -1,5 +1,5 @@
 // GUÍA DE MANTENIMIENTO: Fuente de datos local. Shop.rows consulta colecciones, commit guarda cambios y move actualiza stock y Kardex. No cambies stock directamente.
-// Cajazo | Modelo de negocio y persistencia Sembast. Los importes se manejan en céntimos; las cantidades admiten tres decimales.
+// Cajita | Modelo de negocio y persistencia Sembast. Los importes se manejan en céntimos; las cantidades admiten tres decimales.
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
@@ -82,7 +82,7 @@ Set<String> labelCodes(Data p) => {
   (p['barcode'] ?? '').toString().trim(),
   ...extraCodes(p),
 }..remove('');
-/// Los que la persona reconoce: sin los que Cajazo inventa al crear un producto.
+/// Los que la persona reconoce: sin los que Cajita inventa al crear un producto.
 Iterable<String> commercialCodes(Data p) =>
     labelCodes(p).where((code) => !RegExp(r'^POS\d+$').hasMatch(code));
 /// Mantiene el formato de los movimientos históricos al unificar las entradas.
@@ -215,6 +215,7 @@ Data initialData() => {
   'variantsEnabled': false,
   'suppliersEnabled': false,
   'catalogEnabled': true, // clave anterior, conservada en copias
+  'catalogOn': false,
   'catalogStockOnly': false,
   'variantValues': [
     for (final entry in defaultVariantValues.entries)
@@ -336,12 +337,15 @@ Data normalizeVariants(Data data) {
 /// Negocio inventado de las prácticas de Cajita: vive en memoria y no se guarda.
 const practiceWorkspace = 'practica';
 
+/// Clave, en este equipo, de lo que había antes de restaurar una copia.
+String restorePointKey(String workspace) => 'antes:$workspace';
+
 /// Estado del negocio y operaciones de dominio. Centraliza las escrituras mediante commit.
 class Shop {
   Data data = jsonDecode(jsonEncode(initialData()));
   bool get variantsEnabled => data['sizesEnabled'] == true || data['colorsEnabled'] == true || defaultVariantValues.keys.any((type) => variantTypeEnabled(data, type));
   bool get suppliersEnabled => data['suppliersEnabled'] == true;
-  bool get catalogEnabled => true; // El módulo permanece disponible desde Ajustes.
+  bool get catalogEnabled => data['catalogOn'] == true;
   bool get catalogStockOnly => data['catalogStockOnly'] == true;
   bool get subcategoriesEnabled => data['subcategoriesEnabled'] == true;
   Database? db;
@@ -374,6 +378,7 @@ class Shop {
       await records.records(keys).delete(tx);
       await media.delete(tx, finder: own);
       await outbox.delete(tx, finder: own);
+      await stringMapStoreFactory.store('pos_device').record(restorePointKey(workspace)).delete(tx);
       await record.delete(tx);
     });
     _mediaKeys.clear();

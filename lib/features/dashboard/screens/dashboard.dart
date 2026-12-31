@@ -1,5 +1,5 @@
 // GUÍA DE MANTENIMIENTO: Interfaz del módulo dashboard. Solo lee registros; las tarjetas navegan con go().
-// Cajazo | Indicadores y accesos rápidos del negocio.
+// Cajita | Indicadores y accesos rápidos del negocio.
 import 'package:flutter/material.dart';
 
 import 'package:pos_pro/app/theme.dart';
@@ -7,7 +7,7 @@ import 'package:pos_pro/app/workspace_state.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/shared/components.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/register_ui.dart';
 
 /// Indicadores y accesos rápidos del negocio.
@@ -167,7 +167,7 @@ mixin DashboardModule on WorkspaceState {
           ]),
         ),
         if (sales.isEmpty)
-          const CajazoEmpty(icon: Icons.receipt_long_outlined,
+          const CajitaEmpty(icon: Icons.receipt_long_outlined,
             title: 'Aún no hay ventas', detail: 'Aquí aparecerá tu primer cobro.'),
         for (final v in sales.take(5))
           ListTile(

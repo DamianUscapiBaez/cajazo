@@ -1,4 +1,4 @@
-// Cajazo | Datos del negocio al empezar. Solo el nombre es obligatorio.
+// Cajita | Datos del negocio al empezar. Solo el nombre es obligatorio.
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -7,8 +7,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/photos/screens/photo_editor_screen.dart';
+import 'package:pos_pro/features/settings/widgets/backup_password.dart';
 import 'package:pos_pro/services/documents/documents.dart';
 import 'package:pos_pro/services/photos/photo_run.dart';
+import 'package:pos_pro/services/security/owner_pin.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart';
 import 'package:pos_pro/services/sync/cloud_copy.dart';
 import 'package:pos_pro/shared/error_text.dart';
@@ -143,7 +145,7 @@ class _BusinessSetupState extends State<BusinessSetupScreen> {
 
   /// Solo aparece con la base vacía, así que no reemplaza ventas ni productos.
   Future<bool> restore() async {
-    final copy = await readBackup();
+    final copy = await readBackup((wrong) async => mounted ? askBackupPassword(context, wrong: wrong) : null);
     if (copy == null) return false;
     final shop = widget.shop;
     await shop.commit(() {
@@ -158,8 +160,8 @@ class _BusinessSetupState extends State<BusinessSetupScreen> {
 
   /// Elige la imagen y la recorta, igual que en Ajustes, Mi empresa.
   Future<bool> pickLogo() async {
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery,
-      maxWidth: 800, maxHeight: 800, imageQuality: 85);
+    final file = await OwnerPin.instance.picking(() => ImagePicker().pickImage(source: ImageSource.gallery,
+      maxWidth: 800, maxHeight: 800, imageQuality: 85));
     if (file == null) return false;
     final bytes = await file.readAsBytes();
     if (bytes.length > 4000000) throw StateError('La imagen es demasiado grande.');

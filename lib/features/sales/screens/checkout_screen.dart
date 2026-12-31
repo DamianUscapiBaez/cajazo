@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:pos_pro/services/security/owner_pin.dart';
 import 'package:pos_pro/shared/number_input.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/data/store.dart';
@@ -178,8 +179,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> _takeProof(ImageSource source) async {
     try {
-      final file = await ImagePicker().pickImage(source: source,
-        maxWidth: 900, maxHeight: 1400, imageQuality: 70);
+      final file = await OwnerPin.instance.picking(() => ImagePicker().pickImage(source: source,
+        maxWidth: 900, maxHeight: 1400, imageQuality: 70));
       if (file == null) return;
       final bytes = await file.readAsBytes();
       if (mounted) setState(() => proof = base64Encode(bytes));

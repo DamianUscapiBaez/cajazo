@@ -8,7 +8,7 @@ import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/products/widgets/product_card.dart';
 import 'package:pos_pro/features/products/widgets/product_table.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/register_ui.dart';
 
 class ProductsScreen extends StatefulWidget {
@@ -188,7 +188,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
             padding: mobile ? margins.copyWith(bottom: 100) : margins,
             children: [
               if (mobile) ...[
-                CajazoIntro(icon: widget.alert ? Icons.notifications_active_outlined : Icons.inventory_2_outlined,
+                CajitaIntro(icon: widget.alert ? Icons.notifications_active_outlined : Icons.inventory_2_outlined,
                   title: widget.alert ? 'Revisar existencias' : 'Control de productos',
                   detail: plural(groups.length, 'resultado'),
                   tone: widget.alert ? IconTone.amber : IconTone.aqua),
@@ -385,7 +385,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 ),
               const SizedBox(height: 16),
               if (list.isEmpty)
-                Card(child: CajazoEmpty(
+                Card(child: CajitaEmpty(
                   icon: widget.alert
                       ? Icons.notifications_none : Icons.inventory_2_outlined,
                   title: widget.alert

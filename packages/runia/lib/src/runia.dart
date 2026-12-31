@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'device.dart';
 import 'license.dart';
 import 'plan.dart';
 import 'proof.dart';
@@ -35,10 +36,14 @@ abstract interface class RuniaStore {
 }
 
 /// [code] es estable: offline, clock, key, expired, suspended, seats, needs_key,
-/// installation, product, signature, server. [message] se puede mostrar.
+/// installation, product, signature, server. Con cuenta, además: no_plan, session,
+/// unverified, accounts, changes. [message] se puede mostrar.
 class RuniaException implements Exception {
   final String code, message;
-  const RuniaException(this.code, this.message);
+
+  /// Con `seats`, los equipos que ocupan el plan de la cuenta.
+  final List<RuniaDevice> devices;
+  const RuniaException(this.code, this.message, [this.devices = const []]);
   bool get isOffline => code == 'offline';
   @override
   String toString() => message;
@@ -98,15 +103,32 @@ class Runia {
             if (used > Duration.zero) 'used_seconds': used.inSeconds}));
       });
 
-  /// Usa una clave comprada. Acepta minúsculas y espacios.
-  Future<RuniaLicense> activate(String key, {String? email, String? business}) =>
+  /// La última respuesta unió la licencia a la cuenta que hizo la consulta.
+  bool get linked => _linked;
+  bool _linked = false;
+
+  /// El plan de la cuenta que inició sesión, sin escribir una clave. [session] es
+  /// el token de acceso del servicio de cuentas: Runia lo comprueba y no lo guarda.
+  /// [replace]: equipo que deja su lugar a este. [asked]: lo pidió la persona, no
+  /// es la consulta del día.
+  Future<RuniaLicense> account(String session, {String? business, String? replace, bool asked = false}) =>
+      _serial(() async {
+        await _open();
+        final what = '${business ?? ''}\n${replace ?? ''}\n${asked ? '1' : '0'}\n$session';
+        return _apply(await _post('account', sha256Hex(what), {'session': session, 'business': business,
+          'replace': replace, 'asked': asked, 'label': config.label}));
+      });
+
+  /// Usa una clave comprada. Acepta minúsculas y espacios. Con [session], la
+  /// licencia queda unida a esa cuenta.
+  Future<RuniaLicense> activate(String key, {String? email, String? business, String? session}) =>
       _serial(() async {
         await _open();
         final typed = key.trim();
         if (typed.isEmpty) throw const RuniaException('key', 'Escribe tu clave.');
-        final who = '${email ?? ''}\n${business ?? ''}\n$typed';
+        final who = '${email ?? ''}\n${business ?? ''}\n$typed${session == null ? '' : '\n$session'}';
         return _apply(await _post('activate', sha256Hex(who),
-          {'key': typed, 'email': email, 'business': business, 'label': config.label}));
+          {'key': typed, 'email': email, 'business': business, 'session': session, 'label': config.label}));
       });
 
   /// Consulta a Runia: recoge renovaciones y alarga el uso sin Internet. Si falla
@@ -207,6 +229,7 @@ class Runia {
     final server = (claims['iat'] as int) * 1000;
     final shift = server - _clock().millisecondsSinceEpoch;
     _shift = shift.abs() > 300 * 1000 ? shift : 0; // Reloj del equipo mal puesto.
+    _linked = reply['linked'] == true;
     _claims = claims;
     _lease = lease as String;
     _seen = server;
@@ -270,7 +293,11 @@ class Runia {
   }
 
   Never _reject(int status, Map<String, dynamic> data) {
-    if (data['code'] case final String code) throw RuniaException(code, '${data['message']}');
+    if (data['code'] case final String code) {
+      final list = data['devices'];
+      throw RuniaException(code, '${data['message']}', [if (list is List)
+        for (final item in list) if (RuniaDevice.parse(item) case final device?) device]);
+    }
     throw switch (status) {
       422 => const RuniaException('data', 'Revisa los datos y vuelve a intentarlo.'),
       429 => const RuniaException('server', 'Demasiados intentos. Espera un minuto.'),

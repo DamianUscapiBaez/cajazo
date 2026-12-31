@@ -3,7 +3,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-const _channel = MethodChannel('cajazo/photo');
+const _channel = MethodChannel('cajita/photo');
 
 bool get cutoutAvailable => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 

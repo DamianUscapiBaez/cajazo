@@ -2,17 +2,20 @@ import 'package:pos_pro/app/app_features.dart';
 import 'package:flutter/material.dart';
 
 import 'package:pos_pro/app/theme.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 
 import '../menu.dart';
 
 /// Menú lateral de tablet y escritorio: solo iconos o con etiquetas.
 class SideNav extends StatelessWidget {
   final int page;
-  final bool expanded, showSuppliers;
+  final bool expanded;
+
+  /// Módulos opcionales que están apagados en Ajustes.
+  final Set<int> hidden;
   final ValueChanged<int> onNavigate;
   const SideNav({super.key, required this.page, required this.expanded,
-    required this.showSuppliers, required this.onNavigate});
+    this.hidden = const {}, required this.onNavigate});
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +32,7 @@ class SideNav extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 60 + AwningShape.drop + 14, 12, 16),
             children: [
               for (final id in railOrder)
-                if (id != 10 || showSuppliers) ...[
+                if (!hidden.contains(id)) ...[
                   if (id != railOrder.first && railGroups.containsKey(id)) _group(c, id),
                   _item(c, id),
                 ],
@@ -42,7 +45,7 @@ class SideNav extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
             child: Row(children: [
-              const CajazoMark(size: 36, onBar: true),
+              const CajitaMark(size: 36, onBar: true),
               if (expanded) ...[
                 const SizedBox(width: 10),
                 Expanded(child: Text(appName, maxLines: 1,

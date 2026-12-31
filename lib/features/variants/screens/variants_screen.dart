@@ -1,5 +1,5 @@
 // GUÍA DE MANTENIMIENTO: Interfaz del módulo variants. Busca build() o el método que devuelve Widget para cambiar la presentación; revisa los callbacks antes de modificar acciones.
-// Cajazo | Configuración de variantes. Sin dependencias privadas del Shell.
+// Cajita | Configuración de variantes. Sin dependencias privadas del Shell.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -11,7 +11,7 @@ import 'package:pos_pro/shared/widgets/app_dialog.dart';
 import 'package:pos_pro/shared/widgets/app_input.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 
 import '../widgets/color_picker.dart';
 

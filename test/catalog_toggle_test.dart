@@ -9,12 +9,12 @@ import 'package:pos_pro/services/documents/documents.dart';
 import 'package:sembast/sembast_memory.dart';
 
 void main() {
-  test('Preferencias de catálogo se conservan sin ocultar el módulo', () async {
+  test('Preferencias de catálogo se conservan al restaurar', () async {
     final db = await databaseFactoryMemory.openDatabase('catalog-prefs');
     addTearDown(db.close);
     final shop = Shop()..db = db;
     await shop.commit(() {
-      shop.data['catalogEnabled'] = false; // copia de una versión anterior
+      shop.data['catalogOn'] = true;
       shop.data['catalogStockOnly'] = true;
       shop.data['company']['catalogLink'] = 'https://example.com/?catalog=1';
       shop.rows('products').add({
@@ -37,10 +37,10 @@ void main() {
     expect(restored.catalogStockOnly, isFalse);
   });
 
-  testWidgets('El catálogo se abre desde el menú principal en móvil', (tester) async {
+  testWidgets('Al activarlo, el catálogo se abre desde el menú en móvil', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final shop = Shop()..data['catalogEnabled'] = false;
+    final shop = Shop()..data['catalogOn'] = true;
     shop.rows('products').add({
       'sku': 'A', 'barcode': '001', 'name': 'Café', 'category': 'Bebidas',
       'price': '5', 'cost': '3', 'stock': '1', 'min': '1', 'unit': 'Unidad',

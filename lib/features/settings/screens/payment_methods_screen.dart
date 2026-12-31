@@ -3,13 +3,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:pos_pro/services/security/owner_pin.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/settings/widgets/payment_notices_card.dart';
 import 'package:pos_pro/shared/widgets/app_dialog.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/product_image.dart';
 
 class PaymentMethodsScreen extends StatefulWidget {
@@ -73,8 +74,8 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final file = await ImagePicker().pickImage(
-        source: ImageSource.gallery, maxWidth: 1000, maxHeight: 1000, imageQuality: 90);
+      final file = await OwnerPin.instance.picking(() => ImagePicker().pickImage(
+        source: ImageSource.gallery, maxWidth: 1000, maxHeight: 1000, imageQuality: 90));
       if (file == null || !mounted) return;
       final bytes = await file.readAsBytes();
       if (bytes.length > 4000000) throw const FormatException('Imagen demasiado grande');

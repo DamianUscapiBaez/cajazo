@@ -1,7 +1,7 @@
 name: pos_pro
 description: Cajita, punto de venta para Android y web
 publish_to: none
-version: 1.46.0+91
+version: 1.49.0+99
 environment:
   sdk: ^3.14.3
 dependencies:
@@ -21,6 +21,7 @@ dependencies:
   supabase_flutter: ^2.18.5
   google_sign_in: ^7.2.0
   crypto: ^3.0.6
+  cryptography: ^2.9.0
   runia:
     path: packages/runia
   archive: ^4.0.0

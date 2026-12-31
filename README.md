@@ -2,7 +2,7 @@
 
 Punto de venta para bodegas y pequeños negocios, hecho en Flutter. Un producto de **NURIA**.
 
-Versión **1.46.0+91** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
+Versión **1.49.0+99** · Android y Web · Los datos se guardan en el equipo y funciona sin Internet.
 
 **Contenido**
 
@@ -61,7 +61,7 @@ flutter test
 
 ## 2. Actualizar sin perder datos
 
-> **Antes de actualizar o desinstalar, exporta tu copia.** Está en **Ajustes → Datos y seguridad → Exportar copia JSON**. Guárdala en un lugar privado: contiene ventas, clientes y existencias.
+> **Antes de actualizar o desinstalar, exporta tu copia.** Está en **Ajustes → Datos y seguridad → Exportar copia**. Elige una contraseña, anótala y guarda el archivo `.cajita` fuera del equipo: contiene ventas, clientes y existencias.
 
 1. Descomprime el ZIP en una carpeta nueva.
 2. Ejecuta `flutter pub get` y luego `flutter run`.
@@ -72,7 +72,7 @@ Los datos se pierden de vista, o se borran, si haces esto:
 | Acción | Qué pasa |
 | --- | --- |
 | Desinstalar la app | Android borra los datos guardados. |
-| Cambiar el identificador `com.runia.cajazo` | Android la toma como otra app, sin tus datos. |
+| Cambiar el identificador `com.runia.cajita` | Android la toma como otra app, sin tus datos. |
 | Cambiar la clave de firma | No se puede instalar encima de la versión anterior. |
 | Cambiar el dominio, puerto o protocolo de la web | El navegador abre una base vacía. La anterior sigue en la dirección antigua. |
 
@@ -134,6 +134,8 @@ Al cobrar se muestra tu QR y puedes anotar el código de seguridad o el número 
 
 ### Licencias con Runia
 
+El plan va con el **correo** de la cuenta: se vende a ese correo en el panel y la app lo encuentra sola, también en otro celular. La clave queda para quien usa Cajita como invitado. Sin Internet se sigue vendiendo hasta 15 días. Para que funcione, Runia necesita `RUNIA_ACCOUNTS_URL` y `RUNIA_ACCOUNTS_KEY`, con los mismos valores que `SUPABASE_URL` y `SUPABASE_ANON_KEY`.
+
 Se activan al compilar con estos datos en `nube.json`. Sin ellos, Cajita no limita nada.
 
 | Dato | Qué es |
@@ -154,7 +156,7 @@ El nombre de la aplicación se cambia en un solo paso: `python3 tool/nombre.py "
 
 Las prácticas de «Aprende con Cajita» usan la aplicación real con datos inventados. Sus pasos están en `lib/features/learn/guides.dart` y se comprueban con `flutter test test/practice_test.dart`.
 
-La prueba de 15 días empieza en el equipo al crear el negocio, con cuenta o como invitado y aunque no haya Internet. Al conectarse se registra en Runia, que descuenta los días ya usados y reconoce a quien ya tuvo su prueba. Al terminar, o si desactivas la licencia, todos siguen en modo gratis (3 ventas al día y 10 productos, en `license_service.dart`); ver y exportar siempre funciona. La app consulta a Runia una vez al día, la primera vez que se abre con Internet; «Volver a comprobar» lo hace al momento. El SDK está en `packages/runia`.
+La prueba de 15 días empieza en el equipo al crear el negocio, con cuenta o como invitado y aunque no haya Internet. Al conectarse se registra en Runia, que descuenta los días ya usados y reconoce a quien ya tuvo su prueba. Al terminar, o si desactivas la licencia, todos siguen en modo gratis (5 ventas al día y 10 productos, en `license_service.dart`); ver no tiene límite, y cada archivo se exporta y cada copia se restaura una vez al día. La app consulta a Runia una vez al día, la primera vez que se abre con Internet; «Volver a comprobar» lo hace al momento. El SDK está en `packages/runia`.
 
 ### Cotizaciones y crédito
 
@@ -253,7 +255,7 @@ No escribas colores, radios ni espacios sueltos: usa `theme.dart`, `AppRadius` y
 | Bloques en columnas | `BlockColumns` |
 | Dos botones / varios botones | `ButtonPair` / `ButtonGrid` (nunca sueltos en un `Row`) |
 | Indicador / estado / nota | `StatCard` / `StatusPill` / `InfoNote` |
-| Pantalla vacía | `CajazoEmpty` |
+| Pantalla vacía | `CajitaEmpty` |
 | Ventana o formulario | `adaptiveModal` |
 | Pregunta / aviso | `confirmDialog` / `showNotice` |
 | Rango de fechas | `pickRange` |
@@ -324,6 +326,8 @@ El entorno donde se preparó esta entrega no tiene Flutter. Se revisaron la estr
 
 | Versión | Cambios principales |
 | --- | --- |
+| **1.49** | El plan va con el correo de la cuenta y se puede pasar a otro celular. |
+| **1.48** | Copia cifrada con contraseña, deshacer una restauración y mensajes por WhatsApp. |
 | **1.32** | Avisa si la caja no tiene sencillo para el vuelto. |
 | **1.31** | Códigos de barras a la vista y en grande. |
 | **1.30** | Avisos de inventario con la app cerrada. |
@@ -390,6 +394,10 @@ flutter run -d web-server
 # Celular Samsung
 flutter run -d R5CN20KZNHK
 ```
+
+## PIN del dueño
+
+En Ajustes, Mi negocio. Se pide para Resumen, Reportes, Ajustes, anular o corregir ventas, cambiar, retirar, importar o exportar productos y sacar existencias. Vender, cobrar, reponer y agregar productos no lo piden. Vive en el equipo (`owner_pin.dart`): se guarda su huella PBKDF2, no viaja en las copias y desde el quinto error hay que esperar cada vez más. Si se olvida, sirve el código de 8 números que se muestra al crearlo; sin ese código no hay forma de quitarlo.
 
 ## Publicar una versión para descargar
 

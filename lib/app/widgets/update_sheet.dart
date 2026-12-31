@@ -5,7 +5,7 @@ import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/services/sync/app_update.dart';
 import 'package:pos_pro/shared/widgets/adaptive_modal.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 
 /// Avisa que hay una versión nueva. Siempre se puede dejar para después.
 Future<void> showUpdateSheet(BuildContext context, AppUpdate update) =>

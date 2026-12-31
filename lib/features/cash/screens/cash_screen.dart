@@ -9,7 +9,7 @@ import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/shared/widgets/adaptive_modal.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 
 import '../repositories/cash_repository.dart';
 import '../widgets/cash_movement_modal.dart';

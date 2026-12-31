@@ -1,5 +1,7 @@
 // GUÍA DE MANTENIMIENTO: Interfaz del módulo account. Busca build() o el método que devuelve Widget para cambiar la presentación; revisa los callbacks antes de modificar acciones.
-// Cajazo | Acceso, registro, modo invitado y guía visual inicial.
+// Cajita | Acceso, registro, modo invitado y guía visual inicial.
+import 'dart:math' as math;
+
 import 'package:pos_pro/app/app_features.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +14,7 @@ import 'package:pos_pro/shared/components.dart';
 import 'package:pos_pro/shared/error_text.dart';
 import 'package:pos_pro/shared/widgets/app_dialog.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
+import 'package:pos_pro/shared/widgets/cajita.dart';
 import 'package:pos_pro/shared/widgets/register_ui.dart';
 
 Future<void> emailLogin(BuildContext context) async {
@@ -156,6 +159,37 @@ class _EmailAccessState extends State<_EmailAccess> {
   );
 }
 
+/// Cajita saluda desde el mostrador de la tienda. Los colores son del dibujo:
+/// de noche también se distingue su contorno.
+class _Greeting extends StatelessWidget {
+  final double height, awning;
+  const _Greeting({required this.height, required this.awning});
+
+  @override
+  Widget build(BuildContext context) {
+    const counter = 8.0;
+    // El dibujo mide 120 x 130 y sus pies quedan 6.5 por encima del borde.
+    final width = height - awning - counter - 14;
+    return SizedBox(height: height, child: ClipRect(child: Stack(clipBehavior: Clip.none, children: [
+      const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+        begin: Alignment.topCenter, end: Alignment.bottomCenter,
+        colors: [Color(0xff8ad6ff), Color(0xffd8f1ff)])))),
+      Positioned(left: 0, right: 0, bottom: counter - width * 6.5 / 120, child: Center(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: MediaQuery.disableAnimationsOf(context) ? 1.0 : 0.0, end: 1),
+          duration: const Duration(milliseconds: 2200),
+          // Sube al mostrador y saluda dos veces; después se queda quieta.
+          builder: (_, t, _) => Transform.translate(
+            offset: Offset(0, width * (1 - Curves.easeOutBack.transform((t / .25).clamp(0.0, 1.0)))),
+            child: Cajita(width: width,
+              wave: t < .3 ? 0 : math.sin((t - .3) / .7 * 4 * math.pi) * .22))))),
+      const Positioned(left: 0, right: 0, bottom: 0, height: counter,
+        child: ColoredBox(color: Color(0xff06263f))),
+      Positioned(left: 0, right: 0, top: 0, child: StoreAwning(height: awning)),
+    ])));
+  }
+}
+
 class WelcomeScreen extends StatefulWidget {
   final Future<void> Function() onGuest;
 
@@ -193,19 +227,19 @@ class _WelcomeState extends State<WelcomeScreen> {
     final size = MediaQuery.sizeOf(context);
     final roomy = size.width >= 600;
     final top = MediaQuery.paddingOf(context).top;
-    final awning = top + (size.height * .36).clamp(130.0, 330.0);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
       child: Scaffold(body: CustomScrollView(slivers: [
-        SliverToBoxAdapter(child: StoreAwning(height: awning)),
+        SliverToBoxAdapter(child: _Greeting(
+          height: top + (size.height * .40).clamp(170.0, 380.0), awning: top + (size.height * .13).clamp(50.0, 110.0))),
         SliverFillRemaining(hasScrollBody: false, child: SafeArea(top: false,
           child: Center(child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
-            child: Padding(padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+            child: Padding(padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Spacer(),
                 Text(appName, textAlign: TextAlign.center,
-                  style: displayType(62, color: cs.onSurface, height: 1.05)),
+                  style: displayType(56, color: cs.onSurface, height: 1.05)),
                 const SizedBox(height: 10),
                 Text('Vende, cobra y controla tu stock.', textAlign: TextAlign.center,
                   style: theme.textTheme.bodyLarge?.copyWith(

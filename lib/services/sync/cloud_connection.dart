@@ -11,12 +11,12 @@ const cloudKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 const _googleWebDefine = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
 
 /// Cliente web de Google. Con él, Android entra sin abrir el navegador. Es un
-/// dato público: si nube.json lo trae vacío se usa el del proyecto de Cajazo.
+/// dato público: si nube.json lo trae vacío se usa el del proyecto de Cajita.
 const googleWebClientId = _googleWebDefine != '' ? _googleWebDefine
     : cloudUrl == 'https://usbrfjmeiwymjykuhodk.supabase.co'
     ? '620338777624-l9omlsatu4f5b0e3d804c1r0udk5tesr.apps.googleusercontent.com' : '';
-const playRelease = bool.fromEnvironment('CAJAZO_PLAY_RELEASE');
-const playCloud = bool.fromEnvironment('CAJAZO_PLAY_CLOUD');
+const playRelease = bool.fromEnvironment('CAJITA_PLAY_RELEASE');
+const playCloud = bool.fromEnvironment('CAJITA_PLAY_CLOUD');
 bool get cloudConfigured =>
     (!playRelease || playCloud) && cloudUrl.isNotEmpty && cloudKey.isNotEmpty;
 SupabaseClient? cloud;

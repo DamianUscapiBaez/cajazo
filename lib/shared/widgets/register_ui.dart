@@ -1,4 +1,4 @@
-// Piezas propias de Cajazo: el visor de la caja, la boleta y la tecla de cobrar.
+// Piezas propias de Cajita: el visor de la caja, la boleta y la tecla de cobrar.
 import 'dart:math';
 
 import 'package:flutter/material.dart';

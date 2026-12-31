@@ -9,7 +9,7 @@ import 'package:pos_pro/shared/components.dart';
 import 'package:pos_pro/shared/widgets/adaptive_modal.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/product_image.dart';
 import 'package:pos_pro/shared/widgets/register_ui.dart';
 
@@ -56,7 +56,7 @@ class _PublicCatalogState extends State<PublicCatalog> {
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       }
       if (state.hasError) {
-        return Scaffold(body: CajazoEmpty(
+        return Scaffold(body: CajitaEmpty(
           icon: Icons.wifi_off_rounded,
           title: 'No pudimos cargar el catálogo',
           detail: 'Revisa tu conexión e inténtalo otra vez.',
@@ -66,7 +66,7 @@ class _PublicCatalogState extends State<PublicCatalog> {
         ));
       }
       if (state.data is! Map) {
-        return const Scaffold(body: CajazoEmpty(
+        return const Scaffold(body: CajitaEmpty(
           icon: Icons.storefront_outlined,
           title: 'Catálogo no disponible',
           detail: 'El negocio lo retiró o el enlace cambió. Pídele el enlace actual.',
@@ -108,7 +108,7 @@ class _PublicCatalogState extends State<PublicCatalog> {
           labelOf: (v) => v.isEmpty ? 'Todo' : v,
           onSelected: (v) => setState(() { category = v; visible = 24; }),
         ),
-        if (cards.isEmpty) const Card(child: CajazoEmpty(
+        if (cards.isEmpty) const Card(child: CajitaEmpty(
           icon: Icons.search_off_rounded, title: 'No encontramos productos',
           detail: 'Prueba con otra palabra o categoría.')),
         tiles([for (final group in cards.take(visible)) _product(group)], max: 5, min: 140),

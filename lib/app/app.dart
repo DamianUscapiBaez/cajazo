@@ -1,5 +1,7 @@
 // GUÍA DE MANTENIMIENTO: Arranca la aplicación y reúne sus servicios. Empieza aquí si necesitas cambiar el inicio de sesión o la pantalla inicial.
-// Cajazo | Raíz de composición y arranque.
+// Cajita | Raíz de composición y arranque.
+import 'package:pos_pro/features/security/owner_pin_ui.dart';
+import 'package:pos_pro/services/security/owner_pin.dart';
 import 'package:pos_pro/app/app_features.dart';
 import 'dart:async';
 
@@ -82,6 +84,7 @@ class _BootstrapState extends State<_Bootstrap> {
   Future<Shop> open() async {
     final store = Shop(workspace: cloudUser?.id ?? 'local');
     await store.load();
+    if (store.db case final db?) await OwnerPin.instance.load(db);
     return store;
   }
   @override
@@ -130,7 +133,7 @@ class _App extends State<PosProApp> with WidgetsBindingObserver {
   }
 
   @override
-  Future<bool> didPopRoute() async => PracticeHost.back();
+  Future<bool> didPopRoute() async => OwnerPin.instance.locked || PracticeHost.back();
 
   Future<void> changeAccount() async {
     final id = cloudUser?.id ?? 'local';
@@ -174,9 +177,9 @@ class _App extends State<PosProApp> with WidgetsBindingObserver {
     theme: style(false, brand: s.data['brandColor']),
     darkTheme: style(true, brand: s.data['brandColor']),
     themeMode: posThemeMode(s.data['theme']),
-    builder: (context, child) => PracticeHost(
+    builder: (context, child) => responsiveText(context, PinGate(child: PracticeHost(
       app: (shop, redraw, key) => PosShell(shop, redraw, key: key),
-      child: responsiveText(context, child)),
+      child: child ?? const SizedBox.shrink()))),
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
     supportedLocales: const [Locale('es')],
     home: changing

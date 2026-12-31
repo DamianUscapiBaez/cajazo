@@ -10,7 +10,7 @@ import 'package:pos_pro/shared/error_text.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
 import 'package:pos_pro/shared/widgets/barcode_view.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 
 mixin BarcodesModule on WorkspaceState {
   @override
@@ -224,7 +224,7 @@ class _BarcodeCenterScreenState extends State<BarcodeCenterScreen> {
             Padding(padding: const EdgeInsets.symmetric(vertical: 12),
               child: InfoNote(AppFeatures.pdfUnavailable)),
           if (visible.isEmpty)
-            const Card(child: CajazoEmpty(icon: Icons.qr_code_2,
+            const Card(child: CajitaEmpty(icon: Icons.qr_code_2,
               title: 'No hay productos que coincidan', detail: 'Cambia la búsqueda o la categoría.')),
         ]))),
           SliverPadding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),

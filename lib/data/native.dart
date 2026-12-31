@@ -1,5 +1,5 @@
-// GUÍA DE MANTENIMIENTO: Cajazo | Apertura de la base local en plataformas nativas.
-// Cajazo | Apertura de la base local en plataformas nativas.
+// GUÍA DE MANTENIMIENTO: Cajita | Apertura de la base local en plataformas nativas.
+// Cajita | Apertura de la base local en plataformas nativas.
 import 'package:path_provider/path_provider.dart';
 import 'package:sembast/sembast_io.dart';
 

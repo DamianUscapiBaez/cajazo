@@ -1,8 +1,9 @@
 // GUÍA DE MANTENIMIENTO: Interfaz del módulo directories. Busca build() o el método que devuelve Widget para cambiar la presentación; revisa los callbacks antes de modificar acciones.
-// Cajazo | Categorías, unidades y directorios comerciales.
+// Cajita | Categorías, unidades y directorios comerciales.
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:pos_pro/services/share/whatsapp.dart';
 import 'package:pos_pro/app/app_features.dart';
 import 'package:pos_pro/app/workspace_state.dart';
 import 'package:pos_pro/data/store.dart';
@@ -11,7 +12,7 @@ import 'package:pos_pro/shared/components.dart';
 import 'package:pos_pro/shared/directory_labels.dart';
 import 'package:pos_pro/shared/form_fields.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/crud_scaffold.dart';
 import 'package:pos_pro/shared/widgets/product_image.dart';
 
@@ -292,6 +293,16 @@ mixin DirectoriesModule on WorkspaceState {
     );
   }
 
+  /// Pedido con lo que está por acabarse y se le compró a este proveedor.
+  Future<void> _orderFrom(Data row) => run(() async {
+    final low = lowStockFrom(s, row['name']);
+    if (low.isEmpty) {
+      toast('No hay productos con stock bajo comprados a ${row['name']}');
+    } else if (!await openWhatsapp(orderMessage(s.data['company'], row['name'], low), whatsappNumber(row['phone']))) {
+      toast('No se pudo abrir WhatsApp');
+    }
+  });
+
   Widget contactDirectory(String k) {
     final repo = ContactRepository(s, save);
     final isCustomer = k == 'customers';
@@ -320,6 +331,7 @@ mixin DirectoriesModule on WorkspaceState {
     Widget menu(Data row) => PopupMenuButton<String>(enabled: !busy,
               onSelected: (action) async {
                 if (action == 'edit') { await edit(k, row); return; }
+                if (action == 'order') { await _orderFrom(row); return; }
                 if (isCustomer && repo.hasHistory(row)) { toast('El cliente tiene movimientos históricos.'); return; }
                 final name = '${row['name']}';
                 if (await confirm('¿Eliminar $name?', detail: 'Esta acción no se puede deshacer.',
@@ -328,9 +340,10 @@ mixin DirectoriesModule on WorkspaceState {
                   toast('Se eliminó $name');
                 }
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('Editar')),
-                PopupMenuItem(value: 'delete', child: Text('Eliminar')),
+              itemBuilder: (_) => [
+                if (!isCustomer) const PopupMenuItem(value: 'order', child: Text('Pedir por WhatsApp')),
+                const PopupMenuItem(value: 'edit', child: Text('Editar')),
+                const PopupMenuItem(value: 'delete', child: Text('Eliminar')),
               ]);
     return CrudScaffold(
       header: CrudHeader(title: labels[k]!, hint: 'Buscar nombre o contacto',
@@ -347,7 +360,7 @@ mixin DirectoriesModule on WorkspaceState {
           onSelected: (f) { customerFilter = f; productLimit = 12; refresh(); },
         )),
       children: [
-        if (rows.isEmpty) Card(child: CajazoEmpty(icon: icon, title: 'No hay registros para mostrar',
+        if (rows.isEmpty) Card(child: CajitaEmpty(icon: icon, title: 'No hay registros para mostrar',
           detail: 'Cambia la búsqueda o agrega un contacto.')),
         if (rows.isNotEmpty) RecordTable(
           columns: [

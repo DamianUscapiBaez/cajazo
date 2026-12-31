@@ -5,7 +5,7 @@ import 'package:pos_pro/services/payments/payment_notices.dart';
 import 'package:pos_pro/services/payments/payment_watch.dart';
 import 'package:pos_pro/shared/widgets/adaptive_modal.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 
 String paymentTitle(PaymentNotice p) =>
     '${money(p.cents)}${p.sender.isEmpty ? '' : ' de ${p.sender}'}';

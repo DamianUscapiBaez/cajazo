@@ -1,7 +1,8 @@
 // GUÍA DE MANTENIMIENTO: Implementación del servicio import export. Revisa sus funciones públicas y sus llamadas antes de cambiar el comportamiento.
-// Cajazo | Importación y exportación de productos.
+// Cajita | Importación y exportación de productos.
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/features/security/owner_pin_ui.dart';
 import 'package:pos_pro/features/subscriptions/screens/license_sheet.dart';
 import 'package:pos_pro/app/workspace_state.dart';
 import 'package:pos_pro/data/store.dart';
@@ -11,17 +12,20 @@ import 'package:pos_pro/shared/widgets/app_notice.dart';
 
 mixin ImportExportModule on WorkspaceState {
   @override
-  Future<void> exportProducts() async => toast(
-    await exportFile(
-      'productos-${date()}',
-      'csv',
-      productsCsv(s.rows('products')),
-    ),
-  );
+  Future<void> exportProducts() async {
+    if (await ownerAccess(context, detail: 'Para exportar tus productos') && mounted) await _exportProducts();
+  }
+
+  Future<void> _exportProducts() => oncePerDay(context, s, 'productos', 'Ya exportaste este archivo hoy. Mañana puedes hacerlo otra vez.', () async {
+    final result = await exportFile('productos-${date()}', 'csv', productsCsv(s.rows('products')));
+    toast(result);
+    return result != exportCancelled;
+  });
 
   /// Lee productos de un archivo y aplica las validaciones de importación.
   @override
   Future<void> importProducts() async {
+    if (!await ownerAccess(context, detail: 'Para importar productos') || !mounted) return;
     if (!await allowProduct(context, s, import: true) || !mounted) return;
     final raw = await selectTextFile();
     if (raw == null || !mounted) return;

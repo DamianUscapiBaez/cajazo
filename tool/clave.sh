@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Prepara la clave de firma para Google Play (Linux). Se usa una sola vez:
 #   bash tool/clave.sh
-# Crea android/cajazo.jks y android/key.properties. Si la clave ya existe no la
+# Crea android/cajita.jks y android/key.properties. Si la clave ya existe no la
 # toca: solo comprueba la contraseña y completa key.properties.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
-JKS=android/cajazo.jks
+JKS=android/cajita.jks
 
 herramienta=$(command -v keytool || true)
 if [ -z "$herramienta" ] && command -v flutter >/dev/null; then
@@ -22,18 +22,18 @@ read -rsp "Contraseña: " CLAVE; echo
 export CLAVE
 
 if [ -f "$JKS" ]; then
-  "$herramienta" -list -keystore "$JKS" -alias cajazo -storepass:env CLAVE >/dev/null 2>&1 ||
+  "$herramienta" -list -keystore "$JKS" -alias cajita -storepass:env CLAVE >/dev/null 2>&1 ||
     { echo "Esa no es la contraseña de la clave que ya existe. No se cambió nada."; exit 1; }
   echo "La clave ya existía y la contraseña es correcta."
 else
   read -rsp "Repite la contraseña: " OTRA; echo
   [ "$CLAVE" = "$OTRA" ] || { echo "No coinciden. Vuelve a intentarlo."; exit 1; }
-  "$herramienta" -genkeypair -keystore "$JKS" -storetype PKCS12 -alias cajazo \
+  "$herramienta" -genkeypair -keystore "$JKS" -storetype PKCS12 -alias cajita \
     -keyalg RSA -keysize 2048 -validity 10000 \
-    -storepass:env CLAVE -keypass:env CLAVE -dname "CN=Cajazo, O=Cajazo, C=PE"
+    -storepass:env CLAVE -keypass:env CLAVE -dname "CN=Cajita, O=Cajita, C=PE"
   echo "Clave creada."
 fi
-printf 'storeFile=cajazo.jks\nstorePassword=%s\nkeyAlias=cajazo\nkeyPassword=%s\n' "$CLAVE" "$CLAVE" > android/key.properties
+printf 'storeFile=cajita.jks\nstorePassword=%s\nkeyAlias=cajita\nkeyPassword=%s\n' "$CLAVE" "$CLAVE" > android/key.properties
 echo
 echo "Listo. Guarda una copia de $JKS y de la contraseña fuera de esta PC."
 echo "Ahora genera el archivo: bash tool/celular.sh tienda"

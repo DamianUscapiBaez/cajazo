@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:pos_pro/app/theme.dart';
 
 import 'app_ui.dart';
-import 'cajazo_identity.dart';
+import 'cajita_identity.dart';
 
 /// Pregunta de sí o no. Usa [danger] solo si se borra o anula algo.
 Future<bool> confirmDialog(BuildContext context, {

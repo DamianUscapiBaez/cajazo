@@ -69,6 +69,13 @@ void main() {
     expect(on(const Duration(days: 15)).status, RuniaStatus.expired);
   });
 
+  test('Exportar y restaurar una vez al día, aunque se atrase el reloj', () {
+    expect(LicenseService.usedOn(null, '2026-12-29'), isFalse);
+    expect(LicenseService.usedOn('2026-12-28', '2026-12-29'), isFalse);
+    expect(LicenseService.usedOn('2026-12-29', '2026-12-29'), isTrue);
+    expect(LicenseService.usedOn('2026-12-30', '2026-12-29'), isTrue);
+  });
+
   test('El modo gratis cuenta las ventas de hoy y los productos activos', () {
     final shop = Shop();
     shop.rows('sales').addAll([{'at': '2026-12-27 10:00'}, {'at': '2026-12-27 11:00', 'voided': true}, {'at': '2026-12-26 10:00'}]);
@@ -79,5 +86,19 @@ void main() {
     expect(service.isFree(shop), isTrue);
     expect(service.isFree(Shop(workspace: 'cuenta')), isTrue);
     expect(service.isFree(Shop(workspace: practiceWorkspace)), isFalse);
+  });
+
+  test('Sin cuenta el plan no se da por unido, y un aviso no quita la prueba', () {
+    final service = LicenseService()..problem = const RuniaException('changes', 'x');
+    expect(service.linked, isFalse);
+    expect(service.needsKey, isTrue);
+    service.problem = const RuniaException('no_plan', 'x');
+    expect(service.needsKey, isFalse);
+  });
+
+  test('Los equipos que ocupan el plan llegan con el rechazo', () {
+    expect(RuniaDevice.parse({'id': 'a'}), isNull);
+    final device = RuniaDevice.parse({'id': 'a', 'label': 'Samsung', 'last_seen': 1000})!;
+    expect([device.label, device.lastSeen!.millisecondsSinceEpoch], ['Samsung', 1000000]);
   });
 }

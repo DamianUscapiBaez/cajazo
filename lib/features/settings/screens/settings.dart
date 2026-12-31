@@ -1,8 +1,11 @@
-// Cajazo | Configuración del negocio y preferencias.
+// Cajita | Configuración del negocio y preferencias.
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/features/security/owner_pin_ui.dart';
+import 'package:pos_pro/services/security/owner_pin.dart';
 import 'package:pos_pro/features/learn/screens/lessons_screen.dart';
 import 'package:pos_pro/app/app_features.dart';
 import 'package:pos_pro/app/app_layout.dart';
@@ -14,11 +17,13 @@ import 'package:pos_pro/features/settings/screens/company_settings_screen.dart';
 import 'package:pos_pro/features/settings/screens/privacy_screen.dart';
 import 'package:pos_pro/features/subscriptions/screens/license_sheet.dart';
 import 'package:pos_pro/services/license/license_service.dart';
-import 'package:pos_pro/services/sync/cloud_connection.dart' show playRelease;
+import 'package:pos_pro/services/sync/cloud_connection.dart' show cloudUser, playRelease;
 import 'package:pos_pro/features/settings/screens/payment_methods_screen.dart';
 import 'package:pos_pro/features/settings/widgets/photo_settings_card.dart';
 import 'package:pos_pro/features/subscriptions/repositories/plan_usage_repository.dart';
 import 'package:pos_pro/features/subscriptions/screens/plans_screen.dart';
+import 'package:pos_pro/services/backup/backup_file.dart';
+import 'package:pos_pro/services/backup/restore_point.dart';
 import 'package:pos_pro/services/documents/documents.dart';
 import 'package:pos_pro/services/sounds/sounds.dart';
 import 'package:pos_pro/shared/components.dart';
@@ -27,13 +32,14 @@ import 'package:pos_pro/shared/widgets/adaptive_modal.dart';
 import 'package:pos_pro/shared/widgets/app_dialog.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/option_picker.dart';
 
+import '../widgets/backup_password.dart';
 import '../widgets/brand_color_picker.dart';
 import 'printer_settings_screen.dart';
 
-/// Configuración general de Cajazo.
+/// Configuración general de Cajita.
 mixin SettingsModule on WorkspaceState {
   // ─────────────────────────────────────────────
   // CONFIRMACIONES
@@ -174,50 +180,91 @@ mixin SettingsModule on WorkspaceState {
   // COPIAS DE SEGURIDAD
   // ─────────────────────────────────────────────
 
-  Future<void> exportLocalBackup() async {
-    await run(() async {
-      final result = await exportFile(
-        'pos-${date()}',
-        'json',
-        jsonEncode(s.data),
-      );
+  bool _copying = false;
 
-      toast(result);
-    });
+  /// Una copia a la vez, aunque se toque dos veces.
+  Future<void> _copyWork(Future<void> Function() work) async {
+    if (_copying || busy) return;
+    _copying = true;
+    refresh();
+    await run(work);
+    _copying = false;
+    if (mounted) refresh();
   }
 
-  Future<void> restoreLocalBackup() async {
-    await run(() async {
-      final data = await readBackup();
+  Future<void> exportLocalBackup() => _copyWork(() async {
+    if (!await ownerAccess(context, detail: 'Para sacar una copia', always: true) || !mounted) return;
+    await oncePerDay(context, s, 'copia', 'Ya exportaste este archivo hoy. Mañana puedes hacerlo otra vez.', () async {
+      final wanted = await askNewBackup(context,
+        canShare: !kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+      if (wanted == null) return false;
+      toast('Preparando tu copia…');
+      final bytes = await sealBackup(jsonEncode(s.data), wanted.password);
+      final name = backupName(s.data['company']['name'], date());
+      if (wanted.share) {
+        await shareFile('$name.$backupExtension', bytes);
+        return true;
+      }
+      final result = await exportBytes(name, backupExtension, bytes);
+      toast(result);
+      return result != exportCancelled;
+    });
+  });
 
-      if (!mounted || data == null) return;
+  /// Reemplaza el negocio y deja la pantalla de venta limpia.
+  Future<bool> _replaceWith(Data data) async {
+    final saved = await save(() {
+      data['revision'] = s.data['revision'];
+      s.data = data;
+    });
+    if (saved && mounted) {
+      cart.clear();
+      variableProducts.clear();
+      orderDiscount = 0;
+      orderNote = '';
+      activeQuote = null;
+      go(1);
+      widget.redraw();
+    }
+    return saved;
+  }
 
+  Future<void> restoreLocalBackup() => _copyWork(() async {
+    if (!await ownerAccess(context, detail: 'Para restaurar una copia', always: true) || !mounted) return;
+    await oncePerDay(context, s, 'restaurar', 'Ya restauraste una copia hoy. Mañana puedes hacerlo otra vez.', () async {
+      final data = await readBackup((wrong) async =>
+          mounted ? askBackupPassword(context, wrong: wrong) : null);
+      if (!mounted || data == null) return false;
       final confirmed = await confirm(
         '¿Restaurar esta copia?',
-        detail: 'Se borran todos los datos actuales de este equipo y se reemplazan con los de la copia.',
+        detail: '«${data['company']['name']}» tiene ${plural(data['products'].length, 'producto', 'productos')} y '
+            '${plural(data['sales'].length, 'venta', 'ventas')}. Reemplaza todo lo que hay en este equipo. '
+            'Podrás deshacerlo durante $restorePointDays días.',
         action: 'Restaurar',
         danger: true,
         icon: Icons.restore,
       );
-
-      if (!confirmed || !mounted) return;
-
-      if (await save(() {
-            data['revision'] = s.data['revision'];
-            s.data = data;
-          }) &&
-          mounted) {
-        cart.clear();
-        variableProducts.clear();
-        orderDiscount = 0;
-        orderNote = '';
-        activeQuote = null;
-
-        go(1);
-        widget.redraw();
-      }
+      if (!confirmed || !mounted) return false;
+      await keepRestorePoint(s);
+      final saved = await _replaceWith(data);
+      if (saved) toast('Copia restaurada', tone: NoticeTone.success);
+      return saved;
     });
-  }
+  });
+
+  Future<void> undoRestore() => _copyWork(() async {
+    if (!await ownerAccess(context, detail: 'Para deshacer la restauración', always: true) || !mounted) return;
+    if (!await confirm('¿Volver a lo que tenías antes?',
+        detail: 'Se pierde lo registrado después de restaurar la copia.',
+        action: 'Volver', danger: true, icon: Icons.undo)) return;
+    final data = await readRestorePoint(s);
+    if (data == null) {
+      toast('Ya no hay nada que deshacer');
+    } else if (await _replaceWith(data)) {
+      await dropRestorePoint(s);
+      toast('Recuperaste lo que tenías antes', tone: NoticeTone.success);
+    }
+  });
 
   // ─────────────────────────────────────────────
   // COMPONENTES DE AJUSTES
@@ -294,6 +341,28 @@ mixin SettingsModule on WorkspaceState {
       (5, stack([
     section('Mi negocio'),
 
+    ListenableBuilder(listenable: OwnerPin.instance, builder: (_, _) {
+      final pin = OwnerPin.instance;
+      return _settingsGroup([
+        _setting(Icons.lock_outline, pin.isSet ? 'Cambiar PIN del dueño' : 'Crear PIN del dueño',
+          'Protege reportes, ajustes, anulaciones, productos y copias', () => createOwnerPin(context)),
+        if (pin.isSet) ...[
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+            secondary: const ToneIcon(Icons.phonelink_lock_outlined),
+            title: const Text('Pedirlo también al abrir'),
+            subtitle: const Text('Apágalo si otra persona vende en este equipo.'),
+            value: pin.atOpen,
+            onChanged: pin.askAtOpen,
+          ),
+          _setting(Icons.lock_open_outlined, 'Quitar PIN', 'Cualquiera podrá ver y cambiar todo', () async {
+            if (await ownerAccess(context) && mounted &&
+                await confirm('¿Quitar el PIN del dueño?', action: 'Quitar', danger: true)) await pin.remove();
+          }),
+        ],
+      ]);
+    }),
+    const SizedBox(height: 12),
     _settingsGroup([
       _setting(
         Icons.business_outlined,
@@ -330,7 +399,17 @@ mixin SettingsModule on WorkspaceState {
       SwitchListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
         secondary: const ToneIcon(Icons.menu_book_outlined),
-        title: const Text('Catálogo: solo con stock'),
+        title: const Text('Usar catálogo'),
+        subtitle: const Text('Un PDF con tus productos y precios para enviar por WhatsApp.'),
+        value: s.catalogEnabled,
+        onChanged: (value) async {
+          if (await save(() => s.data['catalogOn'] = value) && mounted) widget.redraw();
+        },
+      ),
+      if (s.catalogEnabled) SwitchListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+        secondary: const ToneIcon(Icons.inventory_2_outlined),
+        title: const Text('Solo productos con stock'),
         subtitle: const Text('No incluye en el PDF los productos agotados.'),
         value: s.catalogStockOnly,
         onChanged: (value) async {
@@ -469,22 +548,37 @@ mixin SettingsModule on WorkspaceState {
       ),
     ]),
 
-    realtimeCard(),
+    // Solo avisa que hubo actividad, sin decir cuál: queda para quien ya lo usa.
+    if (s.data['realtimeEnabled'] == true) realtimeCard(),
 
     panel([
       section('Copia de seguridad'),
 
-      const Text(
-        'La copia incluye información de clientes y ventas. '
-        'Guárdala en un lugar privado.',
-      ),
+      Text(cloudUser != null && s.data['cloudCopy'] == true
+          ? 'Tu negocio ya se guarda solo en tu cuenta. Este archivo con contraseña es una copia extra.'
+          : 'Tu negocio completo en un archivo con contraseña. '
+            'Guárdalo fuera de este celular, por ejemplo en Drive.'),
 
-      action('Exportar copia JSON', Icons.download, exportLocalBackup),
+      if (_copying) const LinearProgressIndicator(),
+
+      FilledButton.icon(
+        onPressed: _copying ? null : exportLocalBackup,
+        icon: const Icon(Icons.lock_outline, size: 19),
+        label: const Text('Exportar copia'),
+      ),
 
       OutlinedButton(
-        onPressed: restoreLocalBackup,
+        onPressed: _copying ? null : restoreLocalBackup,
         child: const Text('Restaurar copia'),
       ),
+
+      FutureBuilder<DateTime?>(future: restorePointDate(s), builder: (_, found) => found.data == null
+          ? const SizedBox.shrink()
+          : TextButton.icon(
+              onPressed: _copying ? null : undoRestore,
+              icon: const Icon(Icons.undo, size: 19),
+              label: const Text('Deshacer la última restauración'),
+            )),
     ]),
       ])),
     ]),

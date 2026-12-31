@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:pos_pro/services/security/owner_pin.dart';
 import 'package:pos_pro/features/learn/screens/lessons_screen.dart';
 import 'package:pos_pro/shared/number_input.dart';
 import 'package:pos_pro/app/app_layout.dart';
@@ -190,12 +191,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   Future<void> pickImage(ImageSource source) async {
     try {
       final size = shop.data['photoMode'] == 'balanced' ? 900.0 : 700.0;
-      final file = await ImagePicker().pickImage(
+      final file = await OwnerPin.instance.picking(() => ImagePicker().pickImage(
         source: source,
         maxWidth: size,
         maxHeight: size,
         imageQuality: 72,
-      );
+      ));
       if (file == null) return;
       final bytes = await file.readAsBytes();
       if (!mounted) return;
@@ -226,7 +227,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     if (gallery.length >= 4 || pickingGallery || saving) return;
     setState(() => pickingGallery = true);
     try {
-      final files = await ImagePicker().pickMultiImage(maxWidth: 800, maxHeight: 800, imageQuality: 75);
+      final files = await OwnerPin.instance.picking(() => ImagePicker().pickMultiImage(maxWidth: 800, maxHeight: 800, imageQuality: 75));
       final photos = gallery;
       for (final file in files.take(4 - photos.length)) {
         final bytes = await file.readAsBytes();
@@ -819,8 +820,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                               if (!editing) priceInput('stock', 'Stock inicial', quantity: true),
                               priceInput('min', 'Stock mínimo', quantity: true),
                               if (shop.data['lotsEnabled'] == true || tracksLots(draft)) lotControls(),
-                              const SizedBox(height: 12),
-                              toggle('publish', 'Mostrar en catálogo'),
+                              if (shop.catalogEnabled) ...[
+                                const SizedBox(height: 12),
+                                toggle('publish', 'Mostrar en catálogo'),
+                              ],
                               const SizedBox(height: 12),
                               AppInput(
                                 label: 'Observaciones (opcional)',

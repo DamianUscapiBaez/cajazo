@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:pos_pro/app/app_features.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/range_picker.dart';
 
 import '../repositories/cash_repository.dart';
@@ -78,7 +78,7 @@ class _CashHistoryScreenState extends State<CashHistoryScreen> {
             ),
           ],
           const SizedBox(height: 20),
-          if (rows.isEmpty) const Card(child: CajazoEmpty(icon: Icons.history,
+          if (rows.isEmpty) const Card(child: CajitaEmpty(icon: Icons.history,
             title: 'No hay cierres en este periodo',
             detail: 'Cada turno que cierres quedará guardado aquí.')),
           for(final row in rows) Padding(padding: const EdgeInsets.only(bottom: 14),

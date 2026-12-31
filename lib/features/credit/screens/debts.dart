@@ -1,7 +1,8 @@
 // GUÍA DE MANTENIMIENTO: Interfaz del módulo credit. Busca build() o el método que devuelve Widget para cambiar la presentación; revisa los callbacks antes de modificar acciones.
-// Cajazo | Créditos y cuentas por cobrar.
+// Cajita | Créditos y cuentas por cobrar.
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/services/share/whatsapp.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/app/workspace_state.dart';
 import 'package:pos_pro/data/store.dart';
@@ -11,7 +12,7 @@ import 'package:pos_pro/shared/components.dart';
 import 'package:pos_pro/shared/form_fields.dart';
 import 'package:pos_pro/shared/widgets/app_card.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 
 import '../widgets/quote_template_picker.dart';
 
@@ -39,7 +40,7 @@ mixin DebtsModule on WorkspaceState {
           icon: Icons.people_outline, tone: IconTone.violet),
       ], max: 2),
       if (sales.isEmpty)
-        Card(child: CajazoEmpty(icon: Icons.account_balance_wallet_outlined,
+        Card(child: CajitaEmpty(icon: Icons.account_balance_wallet_outlined,
           title: 'No hay créditos registrados',
           detail: 'En el punto de venta, elige «A crédito» para registrar una deuda.',
           action: FilledButton.icon(onPressed: () => go(1),
@@ -50,7 +51,7 @@ mixin DebtsModule on WorkspaceState {
             RecordColumn('N.º', width: 72), RecordColumn('Fecha', flex: 3),
             RecordColumn('Cliente', flex: 4), RecordColumn('Total', end: true),
             RecordColumn('Saldo', end: true), RecordColumn('Estado', width: 116),
-            RecordColumn('', width: 124, end: true),
+            RecordColumn('', width: 168, end: true),
           ],
           compactLayout: (items) => tiles(items, max: 2, min: 340),
           count: ordered.length,
@@ -66,8 +67,13 @@ mixin DebtsModule on WorkspaceState {
               CellText(money(number(v['total'])), muted: true),
               CellText(money(number(v['balance'])), strong: true),
               _debtState(v),
-              number(v['balance']) <= 0 ? const SizedBox.shrink() : OutlinedButton(
-                onPressed: busy ? null : () => _collectDebt(v), child: const Text('Abonar')),
+              number(v['balance']) <= 0 ? const SizedBox.shrink() : Row(
+                mainAxisAlignment: MainAxisAlignment.end, children: [
+                IconButton(onPressed: () => _remind(v), tooltip: 'Cobrar por WhatsApp',
+                  icon: const Icon(Icons.chat_outlined)),
+                Flexible(child: OutlinedButton(
+                  onPressed: busy ? null : () => _collectDebt(v), child: const Text('Abonar', maxLines: 1))),
+              ]),
             ],
           );
           },
@@ -108,7 +114,16 @@ mixin DebtsModule on WorkspaceState {
 
   void _debtDetail(Data v) => showSaleReceipt(context,
     sale: {...v, 'creditTemplate': s.data['creditTemplate']},
-    printer: Map<String, dynamic>.from(s.data['printer']));
+    printer: Map<String, dynamic>.from(s.data['printer']), phone: contactPhone(s, v['customer']));
+
+  /// Recuerda todo lo que debe ese cliente, no solo este crédito.
+  Future<void> _remind(Data v) => run(() async {
+    final name = v['customer'];
+    if (!await openWhatsapp(debtMessage(s.data['company'], name,
+        [for (final x in s.rows('sales')) if (x['customer'] == name && isCreditSale(x)) x]), contactPhone(s, name))) {
+      toast('No se pudo abrir WhatsApp');
+    }
+  });
 
   Widget _debtState(Data v) {
     final paid = number(v['balance']) <= 0;
@@ -148,6 +163,10 @@ mixin DebtsModule on WorkspaceState {
             onPressed: busy ? null : () => _collectDebt(v),
             icon: const Icon(Icons.payments_outlined, size: 19),
             label: const Text('Registrar abono')),
+          if (!paid) OutlinedButton.icon(
+            onPressed: () => _remind(v),
+            icon: const Icon(Icons.chat_outlined, size: 19),
+            label: const Text('Cobrar por WhatsApp')),
           OutlinedButton.icon(
             onPressed: () => _debtDetail(v),
             icon: const Icon(Icons.description_outlined, size: 19),

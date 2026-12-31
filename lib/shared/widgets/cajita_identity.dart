@@ -1,4 +1,4 @@
-// Componentes de identidad Cajazo. Sin dependencias ni acceso a datos.
+// Componentes de identidad Cajita. Sin dependencias ni acceso a datos.
 import 'package:flutter/material.dart';
 
 import 'package:pos_pro/app/theme.dart';
@@ -41,8 +41,8 @@ class ToneIcon extends StatelessWidget {
 }
 
 /// Marca del producto: una caja bajo su toldo.
-class CajazoMark extends StatelessWidget {
-  const CajazoMark({super.key, this.size = 40, this.onBar = false});
+class CajitaMark extends StatelessWidget {
+  const CajitaMark({super.key, this.size = 40, this.onBar = false});
   final double size;
 
   /// Versión oscura para usar sobre la barra de color.
@@ -92,8 +92,8 @@ class _MarkPainter extends CustomPainter {
 }
 
 /// Encabezado con icono y texto, flexible incluso con tipografía ampliada.
-class CajazoIntro extends StatelessWidget {
-  const CajazoIntro({super.key, required this.icon, required this.title, required this.detail,
+class CajitaIntro extends StatelessWidget {
+  const CajitaIntro({super.key, required this.icon, required this.title, required this.detail,
     this.tone = IconTone.primary});
   final IconData icon;
   final String title, detail;
@@ -117,8 +117,8 @@ class CajazoIntro extends StatelessWidget {
 }
 
 /// Estado vacío único: explica qué falta y, si corresponde, ofrece la acción.
-class CajazoEmpty extends StatelessWidget {
-  const CajazoEmpty({super.key, required this.icon, required this.title, this.detail, this.action});
+class CajitaEmpty extends StatelessWidget {
+  const CajitaEmpty({super.key, required this.icon, required this.title, this.detail, this.action});
   final IconData icon;
   final String title;
   final String? detail;

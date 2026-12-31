@@ -1,5 +1,5 @@
 // GUÍA DE MANTENIMIENTO: Implementación del servicio photo queue. Revisa sus funciones públicas y sus llamadas antes de cambiar el comportamiento.
-// Cajazo | Cola persistente de fotografías; coordina ejecución, pausa y reintentos.
+// Cajita | Cola persistente de fotografías; coordina ejecución, pausa y reintentos.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';

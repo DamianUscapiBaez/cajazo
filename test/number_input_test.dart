@@ -23,7 +23,7 @@ void main() {
     expect(type(input, '4.8...', '4.8..'), '4.8..');
   });
 
-  test('El código que crea Cajazo no se muestra como código comercial', () {
+  test('El código que crea Cajita no se muestra como código comercial', () {
     expect(commercialCodes({'barcode': 'POS1798418782067848'}), isEmpty);
     expect(commercialCodes({'barcode': '7751271011', 'extraCodes': 'POS-A'}), ['7751271011', 'POS-A']);
   });

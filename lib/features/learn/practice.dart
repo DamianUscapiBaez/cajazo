@@ -10,14 +10,14 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'package:pos_pro/app/app_layout.dart';
 import 'package:pos_pro/app/theme.dart';
-import 'package:pos_pro/app/widgets/cajito_tour.dart' show Spotlight;
+import 'package:pos_pro/app/widgets/cajita_tour.dart' show Spotlight;
 import 'package:pos_pro/app/workspace_state.dart';
 import 'package:pos_pro/data/store.dart' show Shop;
 import 'package:pos_pro/features/learn/guides.dart';
 import 'package:pos_pro/features/learn/lessons.dart';
 import 'package:pos_pro/services/sounds/sounds.dart';
 import 'package:pos_pro/shared/widgets/app_input.dart';
-import 'package:pos_pro/shared/widgets/cajito.dart';
+import 'package:pos_pro/shared/widgets/cajita.dart';
 
 /// Construye la aplicación sobre el negocio de práctica.
 typedef PracticeApp = Widget Function(Shop shop, VoidCallback redraw, Key key);
@@ -443,8 +443,8 @@ class _PracticeState extends State<_Practice> {
               Padding(padding: const EdgeInsets.fromLTRB(16, 14, 12, 12), child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Cajito(width: done ? 84 : 54, mood: done ? CajitoMood.happy
-                      : lost ? CajitoMood.hello : CajitoMood.pointing),
+                  Cajita(width: done ? 84 : 54, mood: done ? CajitaMood.happy
+                      : lost ? CajitaMood.hello : CajitaMood.pointing),
                   const SizedBox(width: 14),
                   Expanded(child: Semantics(liveRegion: true, child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start, children: [

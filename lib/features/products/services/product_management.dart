@@ -1,7 +1,8 @@
 // GUÍA DE MANTENIMIENTO: Conecta el formulario y listado con el shell; abre rutas y coordina movimientos. No es un repositorio independiente.
-// Cajazo | Gestión de productos, escaneo, movimientos y consultas de inventario.
+// Cajita | Gestión de productos, escaneo, movimientos y consultas de inventario.
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/features/security/owner_pin_ui.dart';
 import 'package:pos_pro/features/subscriptions/screens/license_sheet.dart';
 import 'package:pos_pro/app/app_layout.dart';
 import 'package:pos_pro/app/workspace_state.dart';
@@ -34,6 +35,7 @@ mixin ProductsModule on WorkspaceState {
 
   /// Misma pregunta y mismo aviso desde la lista y desde el formulario.
   Future<bool> _retire(Data p) async {
+    if (!await ownerAccess(context, detail: 'Para retirar productos') || !mounted) return false;
     final permanent = s.canDeleteProduct(p);
     final name = productDisplayName(p);
     if (!await confirm(
@@ -60,6 +62,8 @@ mixin ProductsModule on WorkspaceState {
     Data? lastSaved;
     while (mounted) {
     if (product == null && !await allowProduct(context, s)) return lastSaved;
+    if (!mounted) return lastSaved;
+    if (product != null && !await ownerAccess(context, detail: 'Para cambiar un producto')) return lastSaved;
     if (!mounted) return lastSaved;
     final screen = ProductFormScreen(
           repository: ProductRepository(s, save),
@@ -136,6 +140,9 @@ mixin ProductsModule on WorkspaceState {
                 if (!active) 'Conteo físico',
               ]);
     if (!mounted || type == null) return;
+    // Reponer lo puede hacer cualquiera; sacar o corregir existencias, el dueño.
+    if (type != 'Entrada' && type != 'Compra' &&
+        (!await ownerAccess(context, detail: 'Para sacar o corregir existencias') || !mounted)) return;
     final incoming = type == 'Entrada' || type == 'Compra';
     num delta(Data v) => switch (type) {
       'Salida' => -number(v['qty']),

@@ -1,4 +1,4 @@
-// Avisa dentro de Cajazo cuando llega un Yape o Plin, en cualquier pantalla.
+// Avisa dentro de Cajita cuando llega un Yape o Plin, en cualquier pantalla.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';

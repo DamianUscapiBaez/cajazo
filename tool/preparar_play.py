@@ -19,9 +19,9 @@ STORE = ROOT / 'tienda'
 DEFINES = STORE / 'play-defines.json'
 PUBLIC = STORE / 'publicar'
 
-# Datos públicos de Cajazo. Se pueden cambiar con --correo y --url-….
+# Datos públicos de Cajita. Se pueden cambiar con --correo y --url-….
 MAIL = 'runia.software@gmail.com'
-SITE = 'https://cajazo.runia-software.workers.dev'
+SITE = 'https://cajita.runia-software.workers.dev'
 
 def saved(key):
     """Dato público de nube.json, si existe."""
@@ -62,10 +62,10 @@ def page(ruta, titulo, descripcion, entrada, resumen, sections, extra=''):
         .replace('%40NOMBRE%40', quote(app_name()))
 
 def render_policy(config):
-    contact = html.escape(config['CAJAZO_SUPPORT_EMAIL'])
-    mail = 'mailto:' + quote(config['CAJAZO_SUPPORT_EMAIL'], safe='@')
+    contact = html.escape(config['CAJITA_SUPPORT_EMAIL'])
+    mail = 'mailto:' + quote(config['CAJITA_SUPPORT_EMAIL'], safe='@')
     contact_link = f'<a href="{html.escape(mail)}">{contact}</a>'
-    cloud = config['CAJAZO_PLAY_CLOUD'] == 'true'
+    cloud = config['CAJITA_PLAY_CLOUD'] == 'true'
     sections = [
         ('Responsable y contacto', f'<p>Runia, responsable de @NOMBRE@. Contacto de privacidad: {contact_link}.</p>'),
         ('Datos del negocio', '<p>@NOMBRE@ guarda en el dispositivo los productos, ventas, existencias, '
@@ -85,7 +85,7 @@ def render_policy(config):
          'sus propias condiciones. Guarda tus copias en un lugar privado.</p>'),
     ]
     if cloud:
-        delete = html.escape(config['CAJAZO_DELETION_URL'])
+        delete = html.escape(config['CAJITA_DELETION_URL'])
         sections.extend([
             ('Tu cuenta', '<p>La cuenta es opcional: también puedes entrar como invitado. Con Google recibimos tu nombre, '
              'tu correo, tu foto de perfil y el identificador de tu cuenta. Con correo, recibimos el correo y una contraseña cifrada. '
@@ -100,6 +100,7 @@ def render_policy(config):
         ])
         sections.append(('Tu licencia', '<p>Para dar la prueba gratis y comprobar tu plan, @NOMBRE@ envía a Runia el nombre de tu negocio, '
             'tu correo si iniciaste sesión, el modelo del equipo y un identificador cifrado del equipo y del negocio. '
+            'Para saber si tu correo tiene un plan, Runia comprueba tu sesión con el servicio de cuentas y no la guarda. '
             'No envía tus ventas, productos ni clientes. El servicio se aloja en Railway.</p>'))
         sections.append(('Eliminar tu cuenta', f'<p>En @NOMBRE@ entra a Ajustes y toca «Eliminar mi cuenta», o sigue los pasos de '
             f'<a href="{delete}">esta página</a>. Se borran la cuenta, sus copias y los avisos de pago guardados en la nube. '
@@ -126,7 +127,7 @@ def render_policy(config):
         ] if cloud else [('celular', 'Tu negocio está en tu celular', 'Los datos se guardan en tu equipo.')], sections)
 
 def render_deletion(config):
-    contact = config['CAJAZO_SUPPORT_EMAIL']
+    contact = config['CAJITA_SUPPORT_EMAIL']
     mailto = 'mailto:' + quote(contact, safe='@') + '?subject=' + quote('Eliminar cuenta de @NOMBRE@')
     return page('eliminar-cuenta', 'Eliminar tu cuenta de @NOMBRE@',
         'Cómo eliminar tu cuenta de @NOMBRE@ y tus datos, desde la aplicación o por correo, y qué se borra.',
@@ -144,17 +145,17 @@ def render_deletion(config):
          'gratis y atender tu plan. Puedes pedir por correo que revisemos ese registro.</p>'),
         ('Lo que no podemos borrar', '<p>Los archivos que ya exportaste o compartiste y los datos guardados en otros equipos. '
          'En esos equipos se borran desinstalando @NOMBRE@ o desde los ajustes de Android.</p>'),
-        ('Privacidad', f'<p><a href="{html.escape(config["CAJAZO_PRIVACY_URL"])}">Política de privacidad</a>.</p>')
+        ('Privacidad', f'<p><a href="{html.escape(config["CAJITA_PRIVACY_URL"])}">Política de privacidad</a>.</p>')
     ], pagina_web.PASOS_ELIMINAR)
 
 def render_terms(config):
-    contact = html.escape(config['CAJAZO_SUPPORT_EMAIL'])
+    contact = html.escape(config['CAJITA_SUPPORT_EMAIL'])
     return page('terminos', 'Términos y condiciones de @NOMBRE@',
-        'Condiciones de uso de @NOMBRE@: prueba gratis de 15 días, planes, clave de activación, comprobantes y copias de tus datos.',
+        'Condiciones de uso de @NOMBRE@: prueba gratis de 15 días, planes, cuenta, comprobantes y copias de tus datos.',
         'Las reglas para usar @NOMBRE@, en palabras sencillas.', [
             ('regalo', 'Pruebas 15 días gratis', 'Después eliges un plan o sigues en el modo gratis.'),
             ('recibo', 'Los comprobantes son internos', 'No reemplazan boletas ni facturas electrónicas.'),
-            ('clave', 'Tu clave es de tu negocio', 'Sirve para los equipos que incluye tu plan.'),
+            ('clave', 'Tu plan va con tu correo', 'Sirve para los equipos que incluye.'),
             ('copia', 'Tus datos son tuyos', 'Haz copias: si pierdes el equipo, las necesitarás.'),
         ], [
         ('Aceptación', '<p>Al usar @NOMBRE@ aceptas estos términos. @NOMBRE@ es un producto de Runia, para comerciantes mayores de 18 años.</p>'),
@@ -164,10 +165,12 @@ def render_terms(config):
          'Los avisos de Yape y Plin son una ayuda: comprueba siempre el pago en tu propia aplicación o banco.</p>'),
         ('Prueba gratis y planes', '<p>Puedes probar @NOMBRE@ 15 días. La prueba se da una vez por negocio y equipo. '
          'Después puedes contratar un plan. Antes de pagar verás su precio, su duración, cuántos equipos incluye y qué trae. '
-'Si tu plan vence no borramos tus datos: puedes verlos y exportarlos, y sigues en el modo gratis, con un límite de ventas al día '
+'Si tu plan vence no borramos tus datos: puedes verlos cuando quieras y exportarlos una vez al día. Sigues en el modo gratis, con un límite de ventas al día '
          'y de productos.</p>'),
-        ('Tu clave', '<p>La clave de activación es para tu negocio y para la cantidad de equipos de tu plan. '
-         'No la vendas ni la compartas. Podemos desactivar una clave usada de forma fraudulenta.</p>'),
+        ('Tu plan y tu cuenta', '<p>Tu plan se activa en el correo de tu cuenta y vale para tu negocio y la cantidad de equipos que incluye. '
+         'Si cambias de celular, entra con el mismo correo y elige qué equipo deja su lugar; los cambios al mes son limitados. '
+         'Si usas @NOMBRE@ sin cuenta, te damos una clave de activación. No vendas ni compartas tu cuenta o tu clave: '
+         'podemos desactivar un plan usado de forma fraudulenta.</p>'),
         ('Tus datos y tus copias', '<p>Los datos de tu negocio son tuyos. Se guardan en tu dispositivo, así que si se pierde o se daña y '
          'no tienes una copia, puede que no se recuperen. Haz copias de seguridad con frecuencia. Revisa la '
          '<a href="privacidad">política de privacidad</a>.</p>'),
@@ -181,15 +184,15 @@ def render_terms(config):
     ])
 
 def validate(config):
-    if config.get('CAJAZO_PLAY_RELEASE') != 'true':
+    if config.get('CAJITA_PLAY_RELEASE') != 'true':
         raise ValueError('Configuración de Google Play no válida.')
-    email(config.get('CAJAZO_SUPPORT_EMAIL', ''))
-    https_url(config.get('CAJAZO_PRIVACY_URL', ''))
-    mode = config.get('CAJAZO_PLAY_CLOUD')
+    email(config.get('CAJITA_SUPPORT_EMAIL', ''))
+    https_url(config.get('CAJITA_PRIVACY_URL', ''))
+    mode = config.get('CAJITA_PLAY_CLOUD')
     if mode not in ('true', 'false'):
         raise ValueError('Modo de publicación incorrecto.')
     if mode == 'true':
-        https_url(config.get('CAJAZO_DELETION_URL', ''))
+        https_url(config.get('CAJITA_DELETION_URL', ''))
         https_url(config.get('SUPABASE_URL', ''))
         supabase_key(config.get('SUPABASE_ANON_KEY', ''))
         if not config.get('GOOGLE_WEB_CLIENT_ID'):
@@ -209,8 +212,8 @@ def main():
     parser.add_argument('--paginas', action='store_true', help='rehace solo las páginas legales')
     args = parser.parse_args()
     if args.paginas:
-        config = {'CAJAZO_PLAY_CLOUD': 'true', 'CAJAZO_SUPPORT_EMAIL': MAIL,
-                  'CAJAZO_PRIVACY_URL': f'{SITE}/privacidad', 'CAJAZO_DELETION_URL': f'{SITE}/eliminar-cuenta'}
+        config = {'CAJITA_PLAY_CLOUD': 'true', 'CAJITA_SUPPORT_EMAIL': MAIL,
+                  'CAJITA_PRIVACY_URL': f'{SITE}/privacidad', 'CAJITA_DELETION_URL': f'{SITE}/eliminar-cuenta'}
         for name, render in (('privacidad', render_policy), ('terminos', render_terms), ('eliminar-cuenta', render_deletion)):
             (PUBLIC / f'{name}.html').write_text(render(config), encoding='utf-8')
         pagina_web.publicar(PUBLIC, SITE, app_name(), MAIL)
@@ -220,19 +223,19 @@ def main():
         print('Configuración de publicación válida.')
         return
     config = {
-        'CAJAZO_PLAY_RELEASE': 'true',
-        'CAJAZO_PLAY_CLOUD': 'true' if args.modo == 'nube' else 'false',
-        'CAJAZO_SUPPORT_EMAIL': email((args.correo or MAIL).strip()),
-        'CAJAZO_PRIVACY_URL': https_url((args.url_privacidad or f'{SITE}/privacidad').strip()),
+        'CAJITA_PLAY_RELEASE': 'true',
+        'CAJITA_PLAY_CLOUD': 'true' if args.modo == 'nube' else 'false',
+        'CAJITA_SUPPORT_EMAIL': email((args.correo or MAIL).strip()),
+        'CAJITA_PRIVACY_URL': https_url((args.url_privacidad or f'{SITE}/privacidad').strip()),
     }
     if args.modo == 'nube':
         config.update({
-            'CAJAZO_DELETION_URL': https_url((args.url_eliminacion or f'{SITE}/eliminar-cuenta').strip()),
+            'CAJITA_DELETION_URL': https_url((args.url_eliminacion or f'{SITE}/eliminar-cuenta').strip()),
             'SUPABASE_URL': https_url(os.environ.get('SUPABASE_URL', '').strip() or saved('SUPABASE_URL') or input('URL HTTPS de Supabase: ').strip()),
             'GOOGLE_WEB_CLIENT_ID': saved('GOOGLE_WEB_CLIENT_ID'),
             'SUPABASE_ANON_KEY': supabase_key(os.environ.get('SUPABASE_ANON_KEY', '').strip() or saved('SUPABASE_ANON_KEY') or input('Clave pública anon/publishable: ').strip()),
         })
-        if config['CAJAZO_PRIVACY_URL'] == config['CAJAZO_DELETION_URL']:
+        if config['CAJITA_PRIVACY_URL'] == config['CAJITA_DELETION_URL']:
             raise ValueError('Usa URLs distintas para privacidad y eliminación de cuenta.')
     PUBLIC.mkdir(exist_ok=True)
     (PUBLIC / 'privacidad.html').write_text(render_policy(config), encoding='utf-8')

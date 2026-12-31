@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-const _channel = MethodChannel('cajazo/sound');
+const _channel = MethodChannel('cajita/sound');
 
 void playSound(String name) {
   if (defaultTargetPlatform == TargetPlatform.android) unawaited(_send(name));

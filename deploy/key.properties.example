@@ -3,8 +3,8 @@
 # sin esa misma clave no podrás actualizar la app ya instalada.
 #
 # Crear la clave:
-#   keytool -genkey -v -keystore android/cajazo.jks -keyalg RSA -keysize 2048 -validity 10000 -alias cajazo
-storeFile=cajazo.jks
+#   keytool -genkey -v -keystore android/cajita.jks -keyalg RSA -keysize 2048 -validity 10000 -alias cajita
+storeFile=cajita.jks
 storePassword=
-keyAlias=cajazo
+keyAlias=cajita
 keyPassword=

@@ -1,5 +1,5 @@
 // GUÍA DE MANTENIMIENTO: Implementación del servicio photo run native. Revisa sus funciones públicas y sus llamadas antes de cambiar el comportamiento.
-// Cajazo | Ejecuta el procesamiento en un isolate de Dart fuera de la interfaz.
+// Cajita | Ejecuta el procesamiento en un isolate de Dart fuera de la interfaz.
 import 'dart:async';
 import 'dart:isolate';
 

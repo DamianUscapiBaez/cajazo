@@ -1,12 +1,12 @@
 // GUÍA DE MANTENIMIENTO: Implementación del servicio documents. Revisa sus funciones públicas y sus llamadas antes de cambiar el comportamiento.
-// Cajazo | Exportaciones, importaciones y generación de documentos PDF.
+// Cajita | Exportaciones, importaciones y generación de documentos PDF.
 import 'dart:convert';
 
 import 'package:barcode/barcode.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:image/image.dart' as img;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -15,7 +15,9 @@ import 'package:printing/printing.dart';
 import 'package:pos_pro/app/app_features.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/reports/models/sales_summary.dart';
+import 'package:pos_pro/services/backup/backup_file.dart';
 import 'package:pos_pro/services/printers/printer_service.dart';
+import 'package:pos_pro/services/security/owner_pin.dart';
 
 import 'quotes/quote_pdf_builder.dart';
 
@@ -55,43 +57,55 @@ pw.MemoryImage? _pdfImage(dynamic value, {bool compress = false}) {
   }
 }
 
-Future<String> exportFile(String name, String ext, String content) async {
+/// Lo que responde [exportFile] si la persona cierra la ventana de guardar.
+const exportCancelled = 'Exportación cancelada';
+
+Future<String> exportFile(String name, String ext, String content) =>
+    exportBytes(name, ext, Uint8List.fromList(utf8.encode(content)));
+
+Future<String> exportBytes(String name, String ext, Uint8List bytes) =>
+    OwnerPin.instance.picking(() => _saveFile(name, ext, bytes));
+
+Future<String> _saveFile(String name, String ext, Uint8List bytes) async {
+  final type = switch (ext) {
+    'html' => 'text/html',
+    'csv' => 'text/csv',
+    _ => 'application/octet-stream',
+  };
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     final result = await FileSaver.instance.saveAs(
-      name: name,
-      fileExtension: ext,
-      bytes: Uint8List.fromList(utf8.encode(content)),
-      mimeType: MimeType.custom,
-      customMimeType: ext == 'html'
-          ? 'text/html'
-          : ext == 'csv'
-          ? 'text/csv'
-          : 'application/json',
+      name: name, fileExtension: ext, bytes: bytes,
+      mimeType: MimeType.custom, customMimeType: type,
     );
     return result == null
-        ? 'Exportación cancelada'
+        ? exportCancelled
         : 'Archivo guardado · $result';
   }
   final path = await FileSaver.instance.saveFile(
-    name: name,
-    fileExtension: ext,
-    bytes: Uint8List.fromList(utf8.encode(content)),
-    mimeType: MimeType.custom,
-    customMimeType: ext == 'html'
-        ? 'text/html'
-        : ext == 'csv'
-        ? 'text/csv'
-        : 'application/json',
+    name: name, fileExtension: ext, bytes: bytes,
+    mimeType: MimeType.custom, customMimeType: type,
   );
   return 'Exportación · $path';
 }
 
-Future<Data?> readBackup() async {
-  final file = await openFile();
-  if (file == null) return null;
+/// Abre la hoja de Android para enviar un archivo a Drive, WhatsApp u otra app.
+Future<void> shareFile(String name, Uint8List bytes) =>
+    const MethodChannel('cajita/share').invokeMethod<void>('file', {'name': name, 'bytes': bytes});
 
-  /// Valida y normaliza el contenido de una copia antes de restaurarla.
-  return decodeBackup(await file.readAsString());
+/// Lee una copia `.cajita`, o una JSON de versiones anteriores. [password] se
+/// pide solo si hace falta; recibe si la anterior no era. Nulo: se canceló.
+Future<Data?> readBackup(Future<String?> Function(bool wrong) password) async {
+  final file = await OwnerPin.instance.picking(() => openFile());
+  if (file == null) return null;
+  final bytes = await file.readAsBytes();
+  if (!isSealedBackup(bytes)) return decodeBackup(utf8.decode(bytes));
+  for (var wrong = false; ; wrong = true) {
+    final typed = await password(wrong);
+    if (typed == null) return null;
+    try {
+      return decodeBackup(await openBackup(bytes, typed));
+    } on WrongBackupPassword { /* Se vuelve a preguntar. */ }
+  }
 }
 
 /// Valida y normaliza el contenido de una copia antes de restaurarla.
@@ -622,7 +636,7 @@ Future<void> printSystemTest(Data printer, {Data? company}) async {
 }
 
 Future<String?> selectTextFile() async {
-  final file = await openFile();
+  final file = await OwnerPin.instance.picking(() => openFile());
   return file == null ? null : await file.readAsString();
 }
 

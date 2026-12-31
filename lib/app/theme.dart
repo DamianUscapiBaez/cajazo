@@ -1,4 +1,4 @@
-// Tema central: superficies, bordes, inputs y navegación de Cajazo.
+// Tema central: superficies, bordes, inputs y navegación de Cajita.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 

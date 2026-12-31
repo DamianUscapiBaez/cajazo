@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/data/store.dart';
-import 'package:pos_pro/shared/widgets/cajito.dart';
+import 'package:pos_pro/shared/widgets/cajita.dart';
 
 /// Sale una vez por negocio, y nunca a quien ya venía trabajando.
 bool needsTour(Shop shop) => shop.data['tutorialSeen'] != true &&
@@ -30,14 +30,13 @@ const tourStops = [
   TourStop(22, 'Historial de ventas', 'Todo lo que vendiste queda guardado aquí.'),
   TourStop(16, 'Por cobrar', 'Si vendes fiado, aquí ves quién te debe y cuánto.'),
   TourStop(11, 'Reportes', 'Mira cuánto ganaste y qué se vende más.'),
-  TourStop(12, 'Catálogo', 'Manda tus productos y precios por WhatsApp.'),
   TourStop(1, 'Menú', 'Aquí están las demás secciones, como Clientes y Categorías.', target: 'Menú'),
   TourStop(13, 'Ajustes', 'Tu negocio, Yape, la impresora y tu copia de seguridad.'),
   TourStop(13, 'Aprende más', 'Lotes, variantes, kardex y fiado: te los explico con ejemplos.', target: 'Aprende con Cajita'),
   TourStop(3, 'Listo', 'Empieza agregando tu primer producto.', target: 'Nuevo producto'),
 ];
 
-class CajitoTour extends StatefulWidget {
+class CajitaTour extends StatefulWidget {
   final int index;
 
   /// Donde se busca el botón que se ilumina.
@@ -47,13 +46,13 @@ class CajitoTour extends StatefulWidget {
   final int? trialDays;
   final ValueChanged<int> onMove;
   final VoidCallback onClose, onFirstProduct;
-  const CajitoTour({super.key, required this.index, required this.app, this.trialDays,
+  const CajitaTour({super.key, required this.index, required this.app, this.trialDays,
     required this.onMove, required this.onClose, required this.onFirstProduct});
   @override
-  State<CajitoTour> createState() => _CajitoTourState();
+  State<CajitaTour> createState() => _CajitaTourState();
 }
 
-class _CajitoTourState extends State<CajitoTour> with SingleTickerProviderStateMixin {
+class _CajitaTourState extends State<CajitaTour> with SingleTickerProviderStateMixin {
   Rect? spot;
   // La pantalla nueva entra con una animación corta: se busca hasta que se asienta.
   late final AnimationController _look = AnimationController(vsync: this,
@@ -68,7 +67,7 @@ class _CajitoTourState extends State<CajitoTour> with SingleTickerProviderStateM
   }
 
   @override
-  void didUpdateWidget(CajitoTour old) {
+  void didUpdateWidget(CajitaTour old) {
     super.didUpdateWidget(old);
     if (old.index != widget.index) {
       spot = null;
@@ -186,8 +185,8 @@ class _CajitoTourState extends State<CajitoTour> with SingleTickerProviderStateM
           child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440),
             child: SingleChildScrollView(child: Stack(children: [
               // Cajita se asoma por encima de la tarjeta.
-              Positioned(left: 18, top: 0, child: Cajito(width: first ? 116 : 84,
-                mood: first ? CajitoMood.hello : last ? CajitoMood.happy : CajitoMood.pointing)),
+              Positioned(left: 18, top: 0, child: Cajita(width: first ? 116 : 84,
+                mood: first ? CajitaMood.hello : last ? CajitaMood.happy : CajitaMood.pointing)),
               Padding(padding: EdgeInsets.only(top: first ? 98 : 71), child: card),
             ]))))),
     ]));

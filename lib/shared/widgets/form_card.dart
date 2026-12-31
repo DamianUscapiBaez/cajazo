@@ -1,7 +1,7 @@
 // GUÍA DE MANTENIMIENTO: Componente visual reutilizable. Revisa su constructor para conocer los datos y callbacks que recibe; evita duplicar su diseño.
 import 'package:flutter/material.dart';
 
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 
 /// Sección plana compartida para formularios.
 class FormCard extends StatelessWidget {

@@ -1,25 +1,28 @@
 // Cajita, el personaje de la aplicación: una caja con el toldo de la tienda.
-// Las clases conservan su primer nombre (Cajito).
 import 'package:flutter/material.dart';
 
-enum CajitoMood { hello, pointing, happy }
+enum CajitaMood { hello, pointing, happy }
 
-class Cajito extends StatelessWidget {
+class Cajita extends StatelessWidget {
   final double width;
-  final CajitoMood mood;
-  const Cajito({super.key, this.width = 120, this.mood = CajitoMood.hello});
+  final CajitaMood mood;
+
+  /// Giro del brazo que saluda, en radianes.
+  final double wave;
+  const Cajita({super.key, this.width = 120, this.mood = CajitaMood.hello, this.wave = 0});
 
   @override
   Widget build(BuildContext context) => Semantics(label: 'Cajita', image: true,
-    child: CustomPaint(size: Size(width, width * 130 / 120), painter: _CajitoPainter(mood)));
+    child: CustomPaint(size: Size(width, width * 130 / 120), painter: _CajitaPainter(mood, wave)));
 }
 
-class _CajitoPainter extends CustomPainter {
-  final CajitoMood mood;
-  const _CajitoPainter(this.mood);
+class _CajitaPainter extends CustomPainter {
+  final CajitaMood mood;
+  final double wave;
+  const _CajitaPainter(this.mood, this.wave);
   // Sus colores no cambian de noche: es un dibujo, no parte del tema.
   static const _ink = Color(0xff06263f), _coral = Color(0xffff8f86),
-      _cheek = Color(0xffffc2c6);
+      _cheek = Color(0xffffb3b8);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -37,10 +40,15 @@ class _CajitoPainter extends CustomPainter {
     final limb = pen(5);
     canvas.drawPath(Path()..moveTo(46, 108)..lineTo(46, 121)..lineTo(39, 121), limb);
     canvas.drawPath(Path()..moveTo(74, 108)..lineTo(74, 121)..lineTo(81, 121), limb);
-    canvas.drawPath(mood == CajitoMood.hello ? arc(24, 76, 12, 82, 12, 93)
-        : arc(24, 74, 8, 66, mood == CajitoMood.happy ? 9 : 4, mood == CajitoMood.happy ? 50 : 54), limb);
-    canvas.drawPath(mood == CajitoMood.pointing ? arc(96, 76, 108, 82, 108, 93)
-        : arc(96, 74, 112, mood == CajitoMood.happy ? 66 : 68, 111, 50), limb);
+    canvas.drawPath(mood == CajitaMood.hello ? arc(24, 76, 12, 82, 12, 93)
+        : arc(24, 74, 8, 66, mood == CajitaMood.happy ? 9 : 4, mood == CajitaMood.happy ? 50 : 54), limb);
+    canvas.save();
+    canvas.translate(96, 74);
+    canvas.rotate(wave);
+    canvas.translate(-96, -74);
+    canvas.drawPath(mood == CajitaMood.pointing ? arc(96, 76, 108, 82, 108, 93)
+        : arc(96, 74, 112, mood == CajitaMood.happy ? 66 : 68, 111, 50), limb);
+    canvas.restore();
 
     final body = RRect.fromLTRBR(24, 36, 96, 109, const Radius.circular(11));
     canvas.drawRRect(body, fill(Colors.white));
@@ -72,26 +80,32 @@ class _CajitoPainter extends CustomPainter {
 
     canvas.translate(0, 7);
     // Las pestañas, hacia afuera de cada ojo.
-    final eye = mood == CajitoMood.happy ? 62.0 : 58.0;
+    final eye = mood == CajitaMood.happy ? 62.0 : 58.0;
     for (final (x, side) in [(47.0, -1.0), (73.0, 1.0)]) {
-      canvas.drawPath(arc(x + side * 3, eye + 1, x + side * 8, eye + 1, x + side * 10, eye - 4), pen(2.4));
-      canvas.drawPath(arc(x + side * 4, eye + 4, x + side * 8, eye + 4.6, x + side * 11, eye + 2), pen(2.4));
-      canvas.drawOval(Rect.fromCenter(center: Offset(x + side * 10, 72), width: 10, height: 6.4), fill(_cheek));
+      canvas.drawPath(arc(x + side * 3.5, eye + 1.5, x + side * 9, eye + 1.5, x + side * 11, eye - 3.5), pen(2.7));
+      canvas.drawPath(arc(x + side * 4.5, eye + 5, x + side * 9, eye + 5.8, x + side * 12, eye + 3), pen(2.7));
+      canvas.drawOval(Rect.fromCenter(center: Offset(x + side * 9.5, 75.5), width: 11, height: 7.2), fill(_cheek));
     }
 
-    if (mood == CajitoMood.happy) {
+    if (mood == CajitaMood.happy) {
       canvas.drawPath(arc(42, 64, 47, 57, 52, 64), pen(4));
       canvas.drawPath(arc(68, 64, 73, 57, 78, 64), pen(4));
       canvas.drawPath(Path()..moveTo(50, 71)..lineTo(70, 71)
         ..arcToPoint(const Offset(50, 71), radius: const Radius.circular(10))..close(), fill(_ink));
     } else {
       for (final x in [47.0, 73.0]) {
-        canvas.drawOval(Rect.fromCenter(center: Offset(x, 62), width: 8, height: 11), fill(_ink));
+        canvas.drawOval(Rect.fromCenter(center: Offset(x, 62), width: 11, height: 14.6), fill(_ink));
+        canvas.drawCircle(Offset(x + 1.6, 59), 1.9, fill(Colors.white));
       }
-      canvas.drawPath(arc(51, 73, 60, 81, 69, 73), pen(4));
+      // La boca abierta, con la lengua: la misma del ícono.
+      final mouth = Path()..moveTo(49, 74)..lineTo(71, 74)
+        ..arcToPoint(const Offset(49, 74), radius: const Radius.circular(11))..close();
+      canvas.drawPath(mouth, fill(_ink));
+      canvas.drawPath(mouth, pen(3));
+      canvas.drawOval(Rect.fromCenter(center: const Offset(60, 81), width: 11, height: 5.6), fill(_coral));
     }
   }
 
   @override
-  bool shouldRepaint(_CajitoPainter old) => old.mood != mood;
+  bool shouldRepaint(_CajitaPainter old) => old.mood != mood || old.wave != wave;
 }

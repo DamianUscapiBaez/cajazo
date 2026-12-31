@@ -1,4 +1,4 @@
-// Cajazo | Información de privacidad disponible incluso sin Internet.
+// Cajita | Información de privacidad disponible incluso sin Internet.
 import 'package:pos_pro/app/app_features.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,12 +10,12 @@ import 'package:pos_pro/services/sync/cloud_copy.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const privacyUrl = String.fromEnvironment('CAJAZO_PRIVACY_URL',
-    defaultValue: 'https://cajazo.runia-software.workers.dev/privacidad');
-const supportEmail = String.fromEnvironment('CAJAZO_SUPPORT_EMAIL',
+const privacyUrl = String.fromEnvironment('CAJITA_PRIVACY_URL',
+    defaultValue: 'https://cajita.runia-software.workers.dev/privacidad');
+const supportEmail = String.fromEnvironment('CAJITA_SUPPORT_EMAIL',
     defaultValue: 'runia.software@gmail.com');
-const deletionUrl = String.fromEnvironment('CAJAZO_DELETION_URL',
-    defaultValue: 'https://cajazo.runia-software.workers.dev/eliminar-cuenta');
+const deletionUrl = String.fromEnvironment('CAJITA_DELETION_URL',
+    defaultValue: 'https://cajita.runia-software.workers.dev/eliminar-cuenta');
 
 Future<void> openPrivacy(BuildContext context) => Navigator.of(context).push<void>(
   MaterialPageRoute(builder: (_) => const PrivacyScreen()),
@@ -62,8 +62,9 @@ class PrivacyScreen extends StatelessWidget {
         const SizedBox(height: 18),
         _paragraph(context, 'Datos de tu negocio',
           'Los productos, ventas, clientes, proveedores, caja, usuarios y fotografías '
-          'se guardan en el dispositivo. Las copias y documentos que exportes '
-          'pueden contener datos personales; consérvalos en un lugar privado.'),
+          'se guardan en el dispositivo. La copia de seguridad que exportes va cifrada con tu '
+          'contraseña. Los documentos, hojas de cálculo y mensajes de WhatsApp que envíes '
+          'pueden contener datos personales; revisa a quién los mandas.'),
         _paragraph(context, 'Permisos y servicios',
           'La cámara permite leer códigos y fotografiar productos. Bluetooth permite '
           'imprimir recibos; Android 11 y anteriores pueden solicitar ubicación para '

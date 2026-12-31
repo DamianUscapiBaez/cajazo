@@ -1,5 +1,5 @@
 // GUÍA DE MANTENIMIENTO: Implementación del servicio public catalog. Revisa sus funciones públicas y sus llamadas antes de cambiar el comportamiento.
-// Cajazo | Publicación y consulta del catálogo público; no es un sistema completo de pedidos.
+// Cajita | Publicación y consulta del catálogo público; no es un sistema completo de pedidos.
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';

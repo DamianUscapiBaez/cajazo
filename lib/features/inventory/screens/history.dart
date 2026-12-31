@@ -1,5 +1,5 @@
 // GUÍA DE MANTENIMIENTO: Interfaz de historial de inventario y compras. Consulta los movimientos registrados; no es el origen del stock.
-// Cajazo | Kardex y compras.
+// Cajita | Kardex y compras.
 import 'package:flutter/material.dart';
 
 import 'package:pos_pro/app/app_layout.dart';
@@ -8,7 +8,7 @@ import 'package:pos_pro/app/workspace_state.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/shared/components.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 
 mixin InventoryHistoryModule on WorkspaceState {
   /// El Kardex guarda el nombre; la talla, color u otra variante se añade al
@@ -153,7 +153,7 @@ mixin InventoryHistoryModule on WorkspaceState {
 
           // Estado vacío limpio
           if (list.isEmpty)
-            Card(child: CajazoEmpty(
+            Card(child: CajitaEmpty(
               icon: purchases ? Icons.shopping_bag_outlined : Icons.receipt_long_outlined,
               title: purchases ? 'Sin compras registradas' : 'Sin movimientos',
               detail: sku != '' || query.isNotEmpty

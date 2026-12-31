@@ -1,5 +1,5 @@
 // GUÍA DE MANTENIMIENTO: Implementación del servicio photo studio. Revisa sus funciones públicas y sus llamadas antes de cambiar el comportamiento.
-// Cajazo | Controles de edición, vista previa y gestión de trabajos fotográficos.
+// Cajita | Controles de edición, vista previa y gestión de trabajos fotográficos.
 import 'package:flutter/material.dart';
 
 import 'package:pos_pro/app/theme.dart';
@@ -8,7 +8,7 @@ import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/features/photos/screens/photo_editor_screen.dart';
 import 'package:pos_pro/services/photos/photo_engine.dart';
 import 'package:pos_pro/shared/components.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/product_image.dart';
 
 /// Controles de edición, vista previa y gestión de trabajos fotográficos.
@@ -180,7 +180,7 @@ mixin StudioModule on WorkspaceState {
       ),
       if (!photos.loaded) const LinearProgressIndicator(),
       if (photos.jobs.isEmpty)
-        Card(child: CajazoEmpty(
+        Card(child: CajitaEmpty(
           icon: Icons.photo_library_outlined,
           title: 'No tienes fotos en proceso',
           detail: 'Agrega una foto desde el formulario de un producto.',

@@ -1,5 +1,5 @@
 // Pagos de Yape y Plin leídos de los avisos del celular. Llegan de este equipo
-// o, por la cuenta, de otro celular con Cajazo. Solo avisan: cobra la persona.
+// o, por la cuenta, de otro celular con Cajita. Solo avisan: cobra la persona.
 import 'dart:convert';
 import 'dart:math';
 
@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 
 import 'package:pos_pro/services/sync/cloud_connection.dart';
 
-const _channel = MethodChannel('cajazo/payments');
+const _channel = MethodChannel('cajita/payments');
 
 class PaymentNotice {
   final String id, app, sender, code;

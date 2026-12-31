@@ -10,9 +10,10 @@ import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/services/license/license_service.dart';
 import 'package:pos_pro/services/sync/cloud_connection.dart' show playRelease;
 import 'package:pos_pro/shared/widgets/adaptive_modal.dart';
+import 'package:pos_pro/shared/widgets/app_dialog.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajito.dart';
+import 'package:pos_pro/shared/widgets/cajita.dart';
 
 String _days(RuniaLicense l) => switch (l.daysLeft) {
   null => 'No vence',
@@ -31,7 +32,8 @@ String _days(RuniaLicense l) => switch (l.daysLeft) {
       _ => 'Modo gratis',
     }, '${l.status == RuniaStatus.offline ? 'Pasaron muchos días sin conexión. Mientras tanto, sigues en modo gratis. '
         : 'Sigues en modo gratis. '}Hoy llevas ${salesOn(shop, date())} de $freeSales ventas y tienes '
-      '${activeProducts(shop)} de $freeProducts productos. Activa tu plan para quitar los límites.');
+      '${activeProducts(shop)} de $freeProducts productos. Exportas y restauras una vez al día. '
+      'Activa tu plan para quitar los límites.');
   }
   return switch (l.status) {
     RuniaStatus.trial => ('Prueba gratis', '${_days(l)}.${service.registered ? ''
@@ -76,12 +78,28 @@ Future<bool> allowProduct(BuildContext context, Shop shop, {bool import = false}
   return allowed();
 }
 
-Future<void> showLicense(BuildContext context, Shop shop) =>
-    adaptiveModal<void>(context, _LicenseSheet(shop: shop));
+/// Hace [task] si hoy todavía se puede. [task] devuelve falso si se canceló:
+/// así no gasta el uso del día.
+Future<void> oncePerDay(BuildContext context, Shop shop, String action, String reason,
+    Future<bool> Function() task) async {
+  final service = LicenseService.instance;
+  if (!await service.canToday(shop, action)) {
+    if (!context.mounted) return;
+    await showLicense(context, shop, reason: reason);
+    if (!await service.canToday(shop, action)) return;
+  }
+  if (await task()) await service.markToday(action);
+}
+
+Future<void> showLicense(BuildContext context, Shop shop, {String? reason}) =>
+    adaptiveModal<void>(context, _LicenseSheet(shop: shop, reason: reason));
 
 class _LicenseSheet extends StatefulWidget {
   final Shop shop;
-  const _LicenseSheet({required this.shop});
+
+  /// Por qué se abrió, si fue por un límite.
+  final String? reason;
+  const _LicenseSheet({required this.shop, this.reason});
   @override
   State<_LicenseSheet> createState() => _LicenseSheetState();
 }
@@ -118,10 +136,21 @@ class _LicenseSheetState extends State<_LicenseSheet> {
     }
   }
 
+  /// Un cambio de celular: el que se elige deja de tener el plan.
+  Future<void> replace(RuniaDevice device) async {
+    if (!await confirmDialog(context, title: '¿Usar tu plan en este equipo?',
+        message: '«${device.label}» pasará al modo gratis. Sus datos no se borran.',
+        action: 'Usar aquí', icon: Icons.phonelink_setup_outlined) || !mounted) return;
+    await run(() => service.replaceDevice(device, widget.shop), 'Tu plan ya está en este equipo');
+  }
+
   Future<void> contact() async {
+    final account = service.account;
+    if (account != null) await service.expectPlan();
     final text = Uri.encodeComponent('Hola, quiero ${chosen == null ? 'activar $appName'
         : 'el ${planTitle(chosen!)} de $appName (${planPrice(chosen!)})'} para '
-        '${widget.shop.data['company']?['name'] ?? 'mi negocio'}.');
+        '${widget.shop.data['company']?['name'] ?? 'mi negocio'}.'
+        '${account == null ? '' : ' Mi correo en $appName es $account.'}');
     final opened = await launchUrl(Uri.parse('https://wa.me/$supportWhatsapp?text=$text'),
       mode: LaunchMode.externalApplication);
     if (!opened && mounted) showNotice(context, 'No se pudo abrir WhatsApp.');
@@ -132,9 +161,14 @@ class _LicenseSheetState extends State<_LicenseSheet> {
     final theme = Theme.of(context);
     final l = service.license;
     final (title, detail) = licenseText(service, widget.shop);
+    final account = service.account, active = l.status == RuniaStatus.active;
+    final places = active ? const <RuniaDevice>[] : service.problem?.devices ?? const <RuniaDevice>[];
+    final muted = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     return SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(
       mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _LicenseBanner(title: title, detail: l.status == RuniaStatus.trial ? null : detail, license: l),
+      if (widget.reason case final reason? when !l.canOperate) Padding(padding: const EdgeInsets.only(top: 14),
+        child: Text(reason, style: theme.textTheme.titleMedium)),
       if (l.status == RuniaStatus.trial && !service.registered) Padding(padding: const EdgeInsets.only(top: 12),
         child: Text(service.problem == null || service.problem!.isOffline
             ? 'Se registra sola cuando haya Internet.' : 'Todavía no se pudo registrar: ${service.problem!.message}',
@@ -142,6 +176,23 @@ class _LicenseSheetState extends State<_LicenseSheet> {
       if (l.devices > 0 && l.status != RuniaStatus.trial) Padding(padding: const EdgeInsets.only(top: 4),
         child: Text('Hasta ${plural(l.devices, 'equipo')}.',
           style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
+      if (service.linked) Padding(padding: const EdgeInsets.only(top: 12), child: Text(
+        'Tu plan va con $account. Si cambias de celular, entra con ese correo y vuelve solo.', style: muted)),
+      if (places.isNotEmpty) ...[
+        const SizedBox(height: 20),
+        Text('¿Cambiaste de equipo?', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 4),
+        Text('Tu plan ya está en uso. Elige qué equipo deja su lugar a este.', style: muted),
+        for (final device in places) Padding(padding: const EdgeInsets.only(top: 12), child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(device.label, style: theme.textTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+            if (device.lastSeen case final seen?)
+              Text('Visto el ${displayStamp(seen.toIso8601String().substring(0, 10))}', style: muted),
+          ])),
+          const SizedBox(width: 12),
+          OutlinedButton(onPressed: busy ? null : () => replace(device), child: const Text('Usar aquí')),
+        ])),
+      ],
       // Google Play no permite activar compras hechas fuera de la tienda.
       if (!playRelease) ...[
         if (service.plans case final plans? when plans.isNotEmpty) ...[
@@ -150,8 +201,21 @@ class _LicenseSheetState extends State<_LicenseSheet> {
             onChoose: supportWhatsapp.isEmpty || busy ? null : (p) => setState(() => chosen = p)),
         ],
         const SizedBox(height: 20),
-        // Durante la prueba casi nadie tiene una clave: el campo no estorba.
-        if (!typing && l.canOperate) OutlinedButton(onPressed: () => setState(() => typing = true),
+        if (account != null && !active) ...[
+          Text('Tu plan se activa en $account, sin escribir nada.', style: muted),
+          const SizedBox(height: 12),
+          if (supportWhatsapp.isNotEmpty) FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: busy ? null : contact, icon: const Icon(Icons.chat_outlined),
+            label: Text(chosen == null ? 'Pedir mi plan por WhatsApp' : 'Pedir ${planTitle(chosen!)}')),
+          const SizedBox(height: 8),
+        ] else if (account == null && !active) ...[
+          Text('Entra con tu cuenta en Ajustes y tu plan te seguirá si cambias de celular. '
+              'También puedes activarlo con una clave.', style: muted),
+          const SizedBox(height: 12),
+        ],
+        // Con cuenta, o durante la prueba, casi nadie tiene una clave: no estorba.
+        if (!typing && (l.canOperate || account != null)) OutlinedButton(onPressed: () => setState(() => typing = true),
           child: const Text('Ya tengo una clave'))
         else ...[
         TextField(controller: key, autofocus: typing, enabled: !busy, autocorrect: false,
@@ -167,10 +231,13 @@ class _LicenseSheetState extends State<_LicenseSheet> {
               : () => run(() => service.activate(key.text, widget.shop), 'Tu plan está activo'),
           child: Text(busy ? 'Comprobando…' : 'Activar')),
         ],
-        if (supportWhatsapp.isNotEmpty) ...[
+        if (!typing && (l.canOperate || account != null) && error != null) Padding(padding: const EdgeInsets.only(top: 12),
+          child: Text(error!, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error))),
+        if (supportWhatsapp.isNotEmpty && (account == null || active)) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(onPressed: busy ? null : contact,
-            icon: const Icon(Icons.chat_outlined), label: Text(chosen == null ? 'Pedir mi clave por WhatsApp'
+            icon: const Icon(Icons.chat_outlined), label: Text(active && chosen == null ? 'Renovar por WhatsApp'
+              : chosen == null ? 'Pedir mi clave por WhatsApp'
               : 'Pedir ${planTitle(chosen!)}')),
         ],
       ] else if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
@@ -181,12 +248,12 @@ class _LicenseSheetState extends State<_LicenseSheet> {
           await widget.shop.commit(change);
           return true;
         });
-      }, 'Licencia actualizada'), child: const Text('Volver a comprobar')),
+      }, 'Licencia actualizada'), child: Text(account != null && !active ? 'Ya pagué, comprobar' : 'Volver a comprobar')),
     ]));
   });
 }
 
-/// Estado de la licencia con los colores de Cajazo.
+/// Estado de la licencia con los colores de Cajita.
 class _LicenseBanner extends StatelessWidget {
   final String title;
   final String? detail;
@@ -209,7 +276,7 @@ class _LicenseBanner extends StatelessWidget {
             else if (detail != null) Text(detail!, style: TextStyle(fontSize: 16, height: 1.4, color: ink)),
           ])),
           const SizedBox(width: 12),
-          Cajito(width: 64, mood: license.canOperate ? CajitoMood.happy : CajitoMood.hello),
+          Cajita(width: 64, mood: license.canOperate ? CajitaMood.happy : CajitaMood.hello),
         ]),
         if (days != null) Padding(padding: const EdgeInsets.only(top: 16), child: ExcludeSemantics(
           child: LinearProgressIndicator(value: (days / trialDays).clamp(0.0, 1.0), minHeight: 8,

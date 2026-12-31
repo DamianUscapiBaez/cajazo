@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:pos_pro/app/theme.dart';
 
 import 'app_ui.dart';
-import 'cajazo_identity.dart';
+import 'cajita_identity.dart';
 
 /// Cabecera común: ancho natural, una sola búsqueda y un CTA.
 class CrudHeader extends StatelessWidget {

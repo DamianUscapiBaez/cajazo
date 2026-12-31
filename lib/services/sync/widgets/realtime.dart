@@ -1,5 +1,5 @@
 // GUÍA DE MANTENIMIENTO: Componente visual reutilizable. Revisa su constructor para conocer los datos y callbacks que recibe; evita duplicar su diseño.
-// Cajazo | Canal de eventos y reintentos; no equivale a sincronización completa de registros.
+// Cajita | Canal de eventos y reintentos; no equivale a sincronización completa de registros.
 import 'package:flutter/material.dart';
 
 import 'package:pos_pro/app/workspace_state.dart';

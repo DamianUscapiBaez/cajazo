@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:pos_pro/app/app_features.dart';
 import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/services/printers/printer_service.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/compact_dropdown.dart';
 import 'package:pos_pro/shared/widgets/form_card.dart';
 
@@ -184,7 +184,7 @@ class _PrinterSettingsScreenState extends State<PrinterSettingsScreen> {
       leading: IconButton(tooltip: 'Regresar', onPressed: busy ? null : () => Navigator.pop(context), icon: const Icon(Icons.arrow_back))),
     body: SafeArea(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1060),
       child: Form(key: formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
-        const CajazoIntro(icon: Icons.print_outlined, title: 'Configura tu impresora',
+        const CajitaIntro(icon: Icons.print_outlined, title: 'Configura tu impresora',
           detail: 'Selecciona papel, copias y dispositivo predeterminado.'),
         const SizedBox(height: 18),
         if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12),

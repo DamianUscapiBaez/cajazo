@@ -1,5 +1,5 @@
 // GUÍA DE MANTENIMIENTO: Interfaz del módulo shipping. Busca build() o el método que devuelve Widget para cambiar la presentación; revisa los callbacks antes de modificar acciones.
-// Cajazo | Captura de datos e historial de rótulos de envío.
+// Cajita | Captura de datos e historial de rótulos de envío.
 import 'package:flutter/material.dart';
 
 import 'package:pos_pro/app/app_features.dart';
@@ -13,7 +13,7 @@ import 'package:pos_pro/shared/error_text.dart';
 import 'package:pos_pro/shared/widgets/adaptive_modal.dart';
 import 'package:pos_pro/shared/widgets/app_input.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/document_preview.dart';
 import 'package:pos_pro/shared/widgets/form_card.dart';
 
@@ -118,7 +118,7 @@ mixin ShippingLabelsModule on WorkspaceState {
     final filtered = all.where((v) =>
         v.values.join(' ').toLowerCase().contains(query)).toList();
     final theme = Theme.of(context);
-    final empty = Card(child: CajazoEmpty(
+    final empty = Card(child: CajitaEmpty(
       icon: Icons.receipt_long_outlined,
       title: all.isEmpty ? 'Aún no hay rótulos' : 'Sin coincidencias',
       detail: all.isEmpty ? 'Crea tu primer rótulo para verlo aquí.'
@@ -177,7 +177,7 @@ mixin ShippingLabelsModule on WorkspaceState {
       ),
       if (!_shippingHistory) ...[
         panel([
-          const CajazoIntro(icon: Icons.local_shipping_outlined,
+          const CajitaIntro(icon: Icons.local_shipping_outlined,
             title: 'Preparar un envío', detail: 'Registra remitente, destinatario y paquete.', tone: IconTone.aqua),
           action('Nuevo rótulo', Icons.add_rounded, newShippingLabel),
           ListTile(contentPadding: EdgeInsets.zero,

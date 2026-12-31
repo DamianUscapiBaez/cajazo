@@ -10,7 +10,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:pos_pro/app/app_layout.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/services/sounds/sounds.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/register_ui.dart';
 
 class SaleScannerScreen extends StatefulWidget {
@@ -294,7 +294,7 @@ class _SaleScannerScreenState extends State<SaleScannerScreen> {
           ),
           const SizedBox(height: AppSpace.sm),
           if (lines.isEmpty)
-            const CajazoEmpty(icon: Icons.shopping_cart_outlined,
+            const CajitaEmpty(icon: Icons.shopping_cart_outlined,
               title: 'Aún no hay productos', detail: 'Lo que escanees aparecerá aquí.'),
           for (final (i, line) in lines.indexed) ...[
             if (i > 0) const Divider(height: 1),
@@ -340,7 +340,7 @@ class _SaleScannerScreenState extends State<SaleScannerScreen> {
         titleSpacing: navigation == null ? 0 : 12,
         title: Row(children: [
           if (navigation != null) ...[
-            const CajazoMark(size: 36, onBar: true),
+            const CajitaMark(size: 36, onBar: true),
             const SizedBox(width: 10),
           ],
           Expanded(child: Column(

@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/features/learn/lessons.dart';
 import 'package:pos_pro/features/learn/practice.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
-import 'package:pos_pro/shared/widgets/cajito.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita.dart';
 
 /// Lo que elige la persona: una sección para abrir, o el recorrido completo.
 const tourChoice = -1;
@@ -39,7 +39,7 @@ class LessonsScreen extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: InkWell(onTap: () => Navigator.pop(context, tourChoice),
               child: Padding(padding: const EdgeInsets.all(20), child: Row(children: [
-                const Cajito(width: 84),
+                const Cajita(width: 84),
                 const SizedBox(width: 18),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Conoce la aplicación', style: displayType(22, color: ink, height: 1.15)),
@@ -157,8 +157,8 @@ class _LessonPage extends StatelessWidget {
               Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 8), child: _SampleRow(sample)),
           ])),
         Positioned(right: 20, top: 0, child: ClipRect(child: Align(alignment: Alignment.topCenter,
-          heightFactor: .78, child: Cajito(width: 100,
-            mood: last ? CajitoMood.happy : CajitoMood.pointing)))),
+          heightFactor: .78, child: Cajita(width: 100,
+            mood: last ? CajitaMood.happy : CajitaMood.pointing)))),
       ]),
       const SizedBox(height: 28),
       Text(step.title, style: displayType(28, color: cs.onSurface, height: 1.12)),

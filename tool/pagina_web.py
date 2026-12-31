@@ -192,5 +192,8 @@ def publicar(carpeta, sitio, nombre, correo, whatsapp='51942833044'):
     perdida = documento(sitio, '404', nombre, correo, 'Página no encontrada | @NOMBRE@', 'Esta página no existe.', 'Esta página no está',
         'Puede que el enlace haya cambiado.', CAJITA, '<div class="ancho lectura"><p><a class="boton" href="./">Ir al inicio</a></p></div>')
     (carpeta / '404.html').write_text(perdida.replace('index,follow,max-image-preview:large', 'noindex'), encoding='utf-8')
-    (carpeta / '_headers').write_text('/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n'
-        '/letras/*\n  Cache-Control: public, max-age=31536000, immutable\n', encoding='utf-8')
+    csp = ("default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; "
+           "connect-src https://runia-api.up.railway.app; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+    (carpeta / '_headers').write_text('\n  '.join(['/*', 'X-Content-Type-Options: nosniff', 'Referrer-Policy: strict-origin-when-cross-origin',
+        'X-Frame-Options: DENY', 'Strict-Transport-Security: max-age=31536000', 'Permissions-Policy: camera=(), microphone=(), geolocation=()',
+        f'Content-Security-Policy: {csp}']) + '\n/letras/*\n  Cache-Control: public, max-age=31536000, immutable\n', encoding='utf-8')

@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 
 import 'package:pos_pro/data/store.dart';
 
-const _channel = MethodChannel('cajazo/notify');
+const _channel = MethodChannel('cajita/notify');
 
 /// Un producto que necesita atención.
 class StockNotice {

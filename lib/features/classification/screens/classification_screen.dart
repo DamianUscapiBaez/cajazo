@@ -9,7 +9,7 @@ import 'package:pos_pro/shared/components.dart';
 import 'package:pos_pro/shared/widgets/app_dialog.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/crud_scaffold.dart';
 
 import '../widgets/category_modal.dart';
@@ -181,7 +181,7 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
           if (widget.navigation != null) ...[widget.navigation!, const SizedBox(height: 12)],
           const SizedBox(height: 12),
           if (rows.isEmpty)
-            Card(child: CajazoEmpty(
+            Card(child: CajitaEmpty(
               icon: widget.icon,
               title: 'No hay registros para mostrar',
               detail: query.isEmpty ? 'Crea el primero con el botón de arriba.'

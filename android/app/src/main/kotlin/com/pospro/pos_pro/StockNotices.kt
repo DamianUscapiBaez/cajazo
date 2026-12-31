@@ -23,7 +23,7 @@ import java.util.Calendar
 
 /**
  * Avisos de inventario. El inmediato sale al vender; el resumen de la mañana
- * funciona con la app cerrada, con lo último que Cajazo dejó anotado.
+ * funciona con la app cerrada, con lo último que Cajita dejó anotado.
  */
 object StockNotices {
     private const val CHANNEL = "stock_alerts"
@@ -83,7 +83,7 @@ object StockNotices {
         val action = if (sku.isEmpty()) open(context, "", 1) else open(context, sku, id)
         builder.addAction(Notification.Action.Builder(null as Icon?,
             if (sku.isEmpty()) "Ver inventario" else "Agregar stock", action).build())
-        manager.notify(id, builder.setSmallIcon(R.drawable.ic_stat_cajazo)
+        manager.notify(id, builder.setSmallIcon(R.drawable.ic_stat_cajita)
             .setColor(0xFF0067AC.toInt()).setContentTitle(title)
             .setContentText(body.replace("\n", ", "))
             .setStyle(Notification.BigTextStyle().bigText(body))

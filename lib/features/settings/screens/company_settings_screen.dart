@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:pos_pro/services/security/owner_pin.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/features/photos/screens/photo_editor_screen.dart';
 import 'package:pos_pro/services/photos/photo_run.dart';
@@ -96,12 +97,12 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
       if (widget.onPickLogo != null) {
         picked = await widget.onPickLogo!.call();
       } else {
-        final file = await ImagePicker().pickImage(
+        final file = await OwnerPin.instance.picking(() => ImagePicker().pickImage(
           source: ImageSource.gallery,
           maxWidth: 800,
           maxHeight: 800,
           imageQuality: 85,
-        );
+        ));
         if (file != null) {
           final bytes = await file.readAsBytes();
           if (bytes.length > 4000000)

@@ -1,10 +1,10 @@
-// Componentes comunes del módulo Caja. Heredan el tema y color de Cajazo.
+// Componentes comunes del módulo Caja. Heredan el tema y color de Cajita.
 import 'package:flutter/material.dart';
 
 import 'package:pos_pro/shared/number_input.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/data/store.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 
 import '../repositories/cash_repository.dart';
 

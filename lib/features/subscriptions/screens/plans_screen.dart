@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:pos_pro/app/app_features.dart';
 import 'package:pos_pro/shared/widgets/app_dialog.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 
 import '../models/plan.dart';
 import '../repositories/plan_usage_repository.dart';

@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart';
 const appName = 'Cajita';
 
 /// Igual que en pubspec.yaml; tool/check_structure.py avisa si no coinciden.
-const appVersion = '1.46.0';
-const appBuild = 91;
+const appVersion = '1.49.0';
+const appBuild = 99;
 
 /// Funciones que se pueden apagar al compilar.
 abstract final class AppFeatures {

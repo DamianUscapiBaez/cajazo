@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:pos_pro/app/app_layout.dart';
 import 'package:pos_pro/app/theme.dart';
 
-import 'cajazo_identity.dart';
+import 'cajita_identity.dart';
 
 /// '2026-01-31 18:05' → '31/01/2026 18:05'. Un valor desconocido se muestra igual.
 String displayStamp(Object? value) {

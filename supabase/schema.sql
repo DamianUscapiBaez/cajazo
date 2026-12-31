@@ -31,13 +31,16 @@ grant execute on function public.save_pos_backup(bigint,jsonb) to authenticated;
 insert into storage.buckets(id,name,public,file_size_limit)
  values('fotos','fotos',false,3000000) on conflict(id) do nothing;
 drop policy if exists "Cajazo lee sus fotos" on storage.objects;
-create policy "Cajazo lee sus fotos" on storage.objects for select to authenticated
+drop policy if exists "Cajita lee sus fotos" on storage.objects;
+create policy "Cajita lee sus fotos" on storage.objects for select to authenticated
  using(bucket_id='fotos' and (storage.foldername(name))[1]=auth.uid()::text);
 drop policy if exists "Cajazo sube sus fotos" on storage.objects;
-create policy "Cajazo sube sus fotos" on storage.objects for insert to authenticated
+drop policy if exists "Cajita sube sus fotos" on storage.objects;
+create policy "Cajita sube sus fotos" on storage.objects for insert to authenticated
  with check(bucket_id='fotos' and (storage.foldername(name))[1]=auth.uid()::text);
 drop policy if exists "Cajazo borra sus fotos" on storage.objects;
-create policy "Cajazo borra sus fotos" on storage.objects for delete to authenticated
+drop policy if exists "Cajita borra sus fotos" on storage.objects;
+create policy "Cajita borra sus fotos" on storage.objects for delete to authenticated
  using(bucket_id='fotos' and (storage.foldername(name))[1]=auth.uid()::text);
 
 -- Private, idempotent metadata events. No customer names, amounts or images.

@@ -1,7 +1,8 @@
 // GUÍA DE MANTENIMIENTO: Interfaz del módulo credit. Busca build() o el método que devuelve Widget para cambiar la presentación; revisa los callbacks antes de modificar acciones.
-// Cajazo | Cotizaciones, créditos, importación de productos y movimientos de efectivo.
+// Cajita | Cotizaciones, créditos, importación de productos y movimientos de efectivo.
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/services/share/whatsapp.dart';
 import 'package:pos_pro/app/app_features.dart';
 import 'package:pos_pro/app/workspace_state.dart';
 import 'package:pos_pro/data/store.dart';
@@ -11,7 +12,7 @@ import 'package:pos_pro/services/documents/quotes/quote_template.dart';
 import 'package:pos_pro/shared/components.dart';
 import 'package:pos_pro/shared/widgets/app_card.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/document_preview.dart';
 
 import '../widgets/document_color_picker.dart';
@@ -75,7 +76,7 @@ mixin ProToolsModule on WorkspaceState {
     final pending = quotes.where((q) => q['status'] == 'Pendiente').length;
     return sheet('Cotizaciones', [
       if (quotes.isEmpty)
-        Card(child: CajazoEmpty(icon: Icons.request_quote_outlined,
+        Card(child: CajitaEmpty(icon: Icons.request_quote_outlined,
           title: 'Aún no hay cotizaciones',
           detail: 'Agrega productos al carrito y pulsa «Cotizar». No descuenta existencias.',
           action: FilledButton.icon(onPressed: () => go(1),
@@ -134,6 +135,10 @@ mixin ProToolsModule on WorkspaceState {
       button: quotes.isEmpty ? null : action('Nueva cotización', Icons.add, () => go(1)));
   }
 
+  Future<void> _sendQuote(Data q) => run(() async {
+    if (!await openWhatsapp(quoteMessage(q), contactPhone(s, q['customer']))) toast('No se pudo abrir WhatsApp');
+  });
+
   void _openQuotePdf(String title, String filename, Data quote) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => Scaffold(
         appBar: AppBar(title: Text(title)),
@@ -175,13 +180,15 @@ mixin ProToolsModule on WorkspaceState {
             tooltip: 'Opciones',
             onSelected: (v) {
               if (v == 'pdf') _openQuotePdf('Cotización', 'cotizacion-${q['id']}.pdf', q);
+              if (v == 'whatsapp') _sendQuote(q);
               if (v == 'share') run(() => quotePdf(q));
               if (v == 'cancel') _cancelQuote(q);
             },
             itemBuilder: (_) => [
+              const PopupMenuItem(value: 'whatsapp', child: Text('Enviar por WhatsApp')),
               if (AppFeatures.pdfAvailable) ...const [
                 PopupMenuItem(value: 'pdf', child: Text('Ver PDF')),
-                PopupMenuItem(value: 'share', child: Text('Compartir')),
+                PopupMenuItem(value: 'share', child: Text('Compartir PDF')),
               ],
               if (pending) const PopupMenuItem(value: 'cancel', child: Text('Cancelar cotización')),
             ],
@@ -221,13 +228,17 @@ mixin ProToolsModule on WorkspaceState {
             onPressed: busy ? null : () => _convertQuote(q),
             icon: const Icon(Icons.shopping_cart_outlined, size: 19),
             label: const Text('Convertir en venta')),
+          OutlinedButton.icon(
+            onPressed: () => _sendQuote(q),
+            icon: const Icon(Icons.chat_outlined, size: 19),
+            label: const Text('WhatsApp')),
           if (AppFeatures.pdfAvailable) ...[
             OutlinedButton(
               onPressed: () => _openQuotePdf('Cotización', 'cotizacion-${q['id']}.pdf', q),
               child: const Text('Ver PDF')),
             OutlinedButton(
               onPressed: () => run(() => quotePdf(q)),
-              child: const Text('Compartir')),
+              child: const Text('Compartir PDF')),
           ],
           if (pending) TextButton(
             onPressed: busy ? null : () => _cancelQuote(q),

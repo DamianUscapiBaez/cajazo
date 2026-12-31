@@ -9,7 +9,7 @@ import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/shared/widgets/app_dialog.dart';
 import 'package:pos_pro/shared/widgets/app_notice.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/crud_scaffold.dart';
 
 import '../../classification/widgets/category_modal.dart';
@@ -379,7 +379,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     if (saving) const LinearProgressIndicator(),
                     const SizedBox(height: 14),
                     if (visible.isEmpty)
-                      Card(child: CajazoEmpty(
+                      Card(child: CajitaEmpty(
                         icon: Icons.folder_off_outlined,
                         title: filter.isEmpty
                             ? 'Crea tu primera categoría'

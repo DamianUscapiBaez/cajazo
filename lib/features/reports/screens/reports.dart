@@ -1,7 +1,8 @@
 // GUÍA DE MANTENIMIENTO: Interfaz del módulo reports. Busca build() o el método que devuelve Widget para cambiar la presentación; revisa los callbacks antes de modificar acciones.
-// Cajazo | Reportes e indicadores.
+// Cajita | Reportes e indicadores.
 import 'package:flutter/material.dart';
 
+import 'package:pos_pro/features/subscriptions/screens/license_sheet.dart';
 import 'package:pos_pro/app/app_features.dart';
 import 'package:pos_pro/app/theme.dart';
 import 'package:pos_pro/app/workspace_state.dart';
@@ -9,7 +10,7 @@ import 'package:pos_pro/data/store.dart';
 import 'package:pos_pro/services/documents/documents.dart';
 import 'package:pos_pro/shared/components.dart';
 import 'package:pos_pro/shared/widgets/app_ui.dart';
-import 'package:pos_pro/shared/widgets/cajazo_identity.dart';
+import 'package:pos_pro/shared/widgets/cajita_identity.dart';
 import 'package:pos_pro/shared/widgets/range_picker.dart';
 
 import '../models/sales_summary.dart';
@@ -144,7 +145,7 @@ mixin ReportsModule on WorkspaceState {
       ], max: 3, min: 320),
       section('Tickets del período'),
       if (sales.isEmpty)
-        Card(child: CajazoEmpty(icon: Icons.insights_outlined,
+        Card(child: CajitaEmpty(icon: Icons.insights_outlined,
           title: 'Sin ventas en este período',
           detail: 'Elige otro rango de fechas o registra una venta.'))
       else
@@ -191,23 +192,26 @@ mixin ReportsModule on WorkspaceState {
     ], detail: 'Análisis de ventas de tu negocio',
       button: Wrap(spacing: 8, runSpacing: 8, children: [
         OutlinedButton.icon(
-          onPressed: sales.isEmpty ? null : () => run(() async {
-            toast(await exportFile('ventas-${date()}', 'csv', csvEncode([
+          onPressed: sales.isEmpty ? null : () => run(() => oncePerDay(context, s, 'ventas', 'Ya exportaste este archivo hoy. Mañana puedes hacerlo otra vez.', () async {
+            final result = await exportFile('ventas-${date()}', 'csv', csvEncode([
               ['id', 'fecha', 'cliente', 'vendedor', 'total', 'saldo'],
               for (final v in sales) [
                 v['id'], v['at'], v['customer'], v['seller'],
                 number(v['total']) / 100, number(v['balance']) / 100,
               ],
-            ])));
-          }),
+            ]));
+            toast(result);
+            return result != exportCancelled;
+          })),
           icon: const Icon(Icons.download, size: 19),
           label: const Text('CSV'),
         ),
         if (AppFeatures.pdfAvailable) OutlinedButton.icon(
-          onPressed: sales.isEmpty ? null : () => run(() => shareSalesReport(
-            s.data['company'] as Data, sales,
-            custom ? '$reportFrom — $reportTo' : period,
-          )),
+          onPressed: sales.isEmpty ? null : () => run(() => oncePerDay(context, s, 'reporte', 'Ya exportaste este archivo hoy. Mañana puedes hacerlo otra vez.', () async {
+            await shareSalesReport(s.data['company'] as Data, sales,
+              custom ? '$reportFrom — $reportTo' : period);
+            return true;
+          })),
           icon: const Icon(Icons.picture_as_pdf_outlined, size: 19),
           label: const Text('PDF'),
         ),

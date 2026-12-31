@@ -21,7 +21,7 @@ class PrinterDevice {
 /// impresión del sistema. Nunca se finge una conexión Bluetooth.
 class PrinterService {
   const PrinterService();
-  static const channel = MethodChannel('cajazo/printer');
+  static const channel = MethodChannel('cajita/printer');
   static bool get supportsBluetooth => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   static bool usesBluetooth(Data printer) => supportsBluetooth &&
     printer['link'] == 'Bluetooth' && printer['paper'] != 'A4' &&
